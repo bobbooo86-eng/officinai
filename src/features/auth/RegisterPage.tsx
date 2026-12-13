@@ -204,9 +204,7 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
       <div className="w-full max-w-lg">
         {/* Logo */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-blue-600 rounded-2xl mb-3 shadow-lg">
-            <span className="text-2xl">🔧</span>
-          </div>
+          <img src="/icons/icon-192.png" alt="OfficinAI" className="inline-block w-14 h-14 rounded-2xl mb-3 shadow-lg object-cover" />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Registrati su OfficinAI</h1>
           <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">2 mesi gratis · Nessuna carta richiesta</p>
         </div>

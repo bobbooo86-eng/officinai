@@ -453,7 +453,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
               {/* Top bar */}
               <div className="flex items-center justify-between px-6 py-4 bg-black/20">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 bg-white/20 rounded-lg flex items-center justify-center text-sm">🔧</div>
+                  <img src="/icons/icon-192.png" alt="OfficinAI" className="w-7 h-7 rounded-lg object-cover" />
                   <span className="text-white font-bold text-sm">OfficinAI</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -543,9 +543,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center shadow-md shadow-blue-600/30">
-              <span className="text-lg">🔧</span>
-            </div>
+            <img src="/icons/icon-192.png" alt="OfficinAI" className="w-9 h-9 rounded-xl shadow-md object-cover" />
             <span className="text-xl font-extrabold tracking-tight text-gray-900 dark:text-white">OfficinAI</span>
           </div>
           {/* Desktop nav */}
@@ -1491,9 +1489,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center shadow-sm">
-                <span className="text-sm">🔧</span>
-              </div>
+              <img src="/icons/icon-192.png" alt="OfficinAI" className="w-8 h-8 rounded-lg shadow-sm object-cover" />
               <span className="text-sm font-bold text-gray-700 dark:text-gray-300">OfficinAI</span>
               <span className="text-xs text-gray-400">·</span>
               <a href="mailto:info@myofficinai.it" className="text-xs text-gray-500 hover:text-blue-600 transition-colors">info@myofficinai.it</a>

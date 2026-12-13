@@ -117,8 +117,8 @@ function showBrowserNotification(titolo: string, messaggio: string, tipo: Notifi
   try {
     new Notification(titolo, {
       body: messaggio,
-      icon: '/icons/icon.svg',
-      badge: '/icons/icon.svg',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       tag: `officinai-${tipo}-${Date.now()}`,
       silent: false,
     });

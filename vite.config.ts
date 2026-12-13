@@ -15,28 +15,28 @@ export default defineConfig({
       // periodicamente se c'e' una versione piu' recente (vedi li' per il
       // perche').
       injectRegister: false,
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['icons/icon-32.png', 'icons/icon-180.png'],
       manifest: {
         name: 'OfficinAI - Gestione Officina',
         short_name: 'OfficinAI',
         description: 'Gestione intelligente della tua officina',
-        theme_color: '#1e40af',
-        background_color: '#f9fafb',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
         icons: [
           {
-            src: '/icons/icon.svg',
+            src: '/icons/icon-192.png',
             sizes: '192x192',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon.svg',
+            src: '/icons/icon-512.png',
             sizes: '512x512',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],
