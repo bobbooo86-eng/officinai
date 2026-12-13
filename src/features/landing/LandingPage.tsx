@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
+import { InstallAppButton } from './InstallAppButton';
 
 interface LandingPageProps {
   onEnter: () => void;
@@ -554,6 +555,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
           </div>
           {/* CTA */}
           <div className="hidden md:flex items-center gap-3">
+            <InstallAppButton />
             <button onClick={onLogin || onEnter} className="text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-blue-600 transition-colors cursor-pointer">
               Accedi
             </button>
@@ -575,6 +577,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
               <a key={href} href={href} className="block py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">{label}</a>
             ))}
             <div className="pt-3 flex flex-col gap-2">
+              <InstallAppButton fullWidth />
               <button onClick={onLogin || onEnter} className="w-full py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-xl cursor-pointer">Accedi</button>
               <button onClick={onEnter} className="w-full py-2.5 text-sm font-bold bg-blue-600 text-white rounded-xl cursor-pointer">Inizia gratis →</button>
             </div>
