@@ -19,14 +19,14 @@ export const PREZZI_MENSILI: Record<PianoId, number> = {
   premium: 99,
 };
 
-// Price ID Stripe (mensili). Vuoti finché i prodotti non vengono creati
-// nel conto Stripe live: in quel caso il checkout mostra un avviso invece
-// di partire. Si possono impostare anche da variabili d'ambiente Vercel.
+// Price ID Stripe (mensili, conto live). Non sono segreti. Si possono
+// sovrascrivere con le variabili d'ambiente VITE_STRIPE_PRICE_*; se uno
+// è vuoto il checkout mostra un avviso invece di partire.
 export const STRIPE_PRICES: Record<PianoId, string> = {
-  lancio: import.meta.env.VITE_STRIPE_PRICE_LANCIO || '',
-  base: import.meta.env.VITE_STRIPE_PRICE_BASE || '',
-  intermedio: import.meta.env.VITE_STRIPE_PRICE_INTERMEDIO || '',
-  premium: import.meta.env.VITE_STRIPE_PRICE_PREMIUM || '',
+  lancio: import.meta.env.VITE_STRIPE_PRICE_LANCIO || 'price_1UmicdLlqO1sUHAnQOrgvjXx',
+  base: import.meta.env.VITE_STRIPE_PRICE_BASE || 'price_1UmidbLlqO1sUHAnNM1cT8g4',
+  intermedio: import.meta.env.VITE_STRIPE_PRICE_INTERMEDIO || 'price_1UmieLLlqO1sUHAnKQpXaDBV',
+  premium: import.meta.env.VITE_STRIPE_PRICE_PREMIUM || 'price_1UmietLlqO1sUHAnX3Mstwm2',
 };
 
 // ---------------------------------------------------------------------------

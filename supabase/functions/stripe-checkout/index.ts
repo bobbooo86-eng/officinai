@@ -20,10 +20,18 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '
 
 // Solo i 4 prezzi mensili ufficiali sono acquistabili (stessi secret del
 // webhook). Il prezzo Lancio (29 €) solo per le officine nate in Lancio.
-const PREZZO_LANCIO = Deno.env.get('STRIPE_PRICE_LANCIO') ?? '';
+const PREZZI_DEFAULT: Record<string, string> = {
+  LANCIO: 'price_1UmicdLlqO1sUHAnQOrgvjXx',
+  BASE: 'price_1UmidbLlqO1sUHAnNM1cT8g4',
+  INTERMEDIO: 'price_1UmieLLlqO1sUHAnKQpXaDBV',
+  PREMIUM: 'price_1UmietLlqO1sUHAnX3Mstwm2',
+};
+const prezzo = (piano: string) =>
+  Deno.env.get(`STRIPE_PRICE_${piano}`) || PREZZI_DEFAULT[piano] || '';
+const PREZZO_LANCIO = prezzo('LANCIO');
 const PREZZI_VALIDI = new Set(
   ['LANCIO', 'BASE', 'INTERMEDIO', 'PREMIUM']
-    .map((p) => Deno.env.get(`STRIPE_PRICE_${p}`) ?? '')
+    .map((p) => prezzo(p))
     .filter((id) => id !== ''),
 );
 

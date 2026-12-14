@@ -271,13 +271,21 @@ Deno.serve(async (req: Request) => {
 //
 // Gli ID prezzo di Stripe non contengono il nome del piano, quindi serve
 // una mappa esplicita. Gli ID dei 4 prezzi mensili (Lancio 29 €, Base 39 €,
-// Intermedio 69 €, Premium 99 €) si impostano come secret della funzione:
-// STRIPE_PRICE_LANCIO, STRIPE_PRICE_BASE, STRIPE_PRICE_INTERMEDIO,
-// STRIPE_PRICE_PREMIUM (gli stessi valori di VITE_STRIPE_PRICE_* lato app).
+// Intermedio 69 €, Premium 99 €) sono qui sotto e devono restare uguali a
+// STRIPE_PRICES in src/lib/stripe.ts; un secret STRIPE_PRICE_<PIANO> li
+// sovrascrive.
 // ---------------------------------------------------------------------------
+const PREZZI_DEFAULT: Record<string, string> = {
+  LANCIO: 'price_1UmicdLlqO1sUHAnQOrgvjXx',
+  BASE: 'price_1UmidbLlqO1sUHAnNM1cT8g4',
+  INTERMEDIO: 'price_1UmieLLlqO1sUHAnKQpXaDBV',
+  PREMIUM: 'price_1UmietLlqO1sUHAnX3Mstwm2',
+};
+const prezzo = (piano: string) =>
+  Deno.env.get(`STRIPE_PRICE_${piano}`) || PREZZI_DEFAULT[piano] || '';
 const PREZZO_A_PIANO: Record<string, string> = Object.fromEntries(
   (['lancio', 'base', 'intermedio', 'premium'] as const)
-    .map((piano) => [Deno.env.get(`STRIPE_PRICE_${piano.toUpperCase()}`) ?? '', piano])
+    .map((piano) => [prezzo(piano.toUpperCase()), piano])
     .filter(([priceId]) => priceId !== ''),
 );
 
