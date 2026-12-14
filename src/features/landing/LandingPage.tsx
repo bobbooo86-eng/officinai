@@ -7,12 +7,9 @@ interface LandingPageProps {
   onLogin?: () => void;
 }
 
-// ─────────────────────────────────────────────────────────────
-// DA AGGIORNARE A MANO: posti ancora liberi sui 20 dell'offerta di lancio.
-// Scala di 1 a ogni nuova officina abbonata.
-// ─────────────────────────────────────────────────────────────
+// Posti dell'offerta di lancio: il numero rimasto arriva dal database
+// (funzione posti_lancio_rimasti), scala da solo a ogni nuova officina.
 const POSTI_TOTALI = 20;
-const POSTI_RIMASTI = 20;
 
 const WHATSAPP_NUMERO = '393488552285';
 const WHATSAPP_LABEL = '348 855 2285';
@@ -149,6 +146,15 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
   const [demoSlide, setDemoSlide] = useState(0);
   const [contactForm, setContactForm] = useState({ nome: '', email: '', telefono: '', messaggio: '' });
   const [contactStatus, setContactStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const [postiRimasti, setPostiRimasti] = useState<number | null>(null);
+
+  useEffect(() => {
+    supabase.rpc('posti_lancio_rimasti').then(({ data, error }) => {
+      if (!error && typeof data === 'number') setPostiRimasti(data);
+    });
+  }, []);
+  const POSTI_RIMASTI = postiRimasti ?? POSTI_TOTALI;
+  const lancioEsaurito = postiRimasti === 0;
 
   const handleContactSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -278,7 +284,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
                   </button>
                 ) : (
                   <button onClick={() => { closeDemo(); onEnter(); }} className="px-5 py-2 bg-[#D4AF37] text-black rounded-xl text-sm font-bold hover:bg-[#E5C158] cursor-pointer">
-                    Prova gratis per 2 mesi →
+                    {lancioEsaurito ? 'Prova gratis per 1 mese' : 'Prova gratis per 2 mesi'} →
                   </button>
                 )}
               </div>
@@ -340,15 +346,21 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
             Garage 257 a Roma. Ora è pronta per la tua.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up-2">
-            <button onClick={onEnter} className={btnGold}>Prova gratis per 2 mesi →</button>
+            <button onClick={onEnter} className={btnGold}>{lancioEsaurito ? 'Prova gratis per 1 mese' : 'Prova gratis per 2 mesi'} →</button>
             <button onClick={() => setShowDemo(true)} className={btnOutline}>▶ Guarda la demo in 2 minuti</button>
           </div>
           <div className="mt-5 flex justify-center animate-fade-in-up-2">
             <InstallAppButton variant="hero" />
           </div>
           <p className="mt-6 text-sm text-white/60 animate-fade-in-up-2">
-            Solo per le prime {POSTI_TOTALI} officine: 2 mesi gratis e prezzo bloccato.{' '}
-            <strong className="text-[#D4AF37]">Restano {POSTI_RIMASTI} posti.</strong>
+            {lancioEsaurito ? (
+              <>Offerta di lancio esaurita: <strong className="text-[#D4AF37]">1 mese di prova gratis</strong> per tutti.</>
+            ) : (
+              <>
+                Solo per le prime {POSTI_TOTALI} officine: 2 mesi gratis e prezzo bloccato.{' '}
+                <strong className="text-[#D4AF37]">Restano {POSTI_RIMASTI} posti.</strong>
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -481,7 +493,11 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
           <AnimatedSection delay={200} className="mt-12 text-center">
             <button onClick={onEnter} className={btnGold}>Blocca il prezzo di lancio →</button>
             <p className="mt-5 text-sm text-white/60">
-              <strong className="text-[#D4AF37]">{POSTI_RIMASTI} posti su {POSTI_TOTALI}</strong> ancora disponibili
+              {lancioEsaurito ? (
+                <strong className="text-[#D4AF37]">Posti di lancio esauriti</strong>
+              ) : (
+                <><strong className="text-[#D4AF37]">{POSTI_RIMASTI} posti su {POSTI_TOTALI}</strong> ancora disponibili</>
+              )}
             </p>
           </AnimatedSection>
         </div>

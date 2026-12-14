@@ -5,26 +5,29 @@ import { supabase } from './supabase';
 // ---------------------------------------------------------------------------
 
 const STRIPE_PUBLISHABLE_KEY =
-  import.meta.env.VITE_STRIPE_KEY || 'pk_test_51TLLN3LkrUabbK8joknIbjhFajbTeoPIt0GwPu2gaDQqDS8Nn4920Zi1FQ2Hr627evUEVINdGSrtGeEbEA4QcZxZ002zKdljJP';
+  import.meta.env.VITE_STRIPE_KEY || '';
 
-// Price IDs for each plan (monthly and yearly)
-export const STRIPE_PRICES = {
-  starter: {
-    monthly: 'price_1TLLm2LkrUabbK8jrYyWmu0t',
-    yearly: 'price_1TLLm4LkrUabbK8j7G3IdJ3W',
-  },
-  professional: {
-    monthly: 'price_1TLLm6LkrUabbK8j91fGRRot',
-    yearly: 'price_1TLLmwLkrUabbK8jOPaebqYn',
-  },
-  enterprise: {
-    monthly: 'price_1TLLmzLkrUabbK8jgFEP2kOt',
-    yearly: 'price_1TLLn0LkrUabbK8jy6yJnUCM',
-  },
-} as const;
+// Piani (solo mensili), allineati alla homepage:
+// Lancio 29 € (prime 20 officine, prezzo bloccato 12 mesi), Base 39 €,
+// Intermedio 69 €, Premium 99 €.
+export type PianoId = 'lancio' | 'base' | 'intermedio' | 'premium';
 
-export type PianoId = keyof typeof STRIPE_PRICES;
-export type Periodo = 'monthly' | 'yearly';
+export const PREZZI_MENSILI: Record<PianoId, number> = {
+  lancio: 29,
+  base: 39,
+  intermedio: 69,
+  premium: 99,
+};
+
+// Price ID Stripe (mensili). Vuoti finché i prodotti non vengono creati
+// nel conto Stripe live: in quel caso il checkout mostra un avviso invece
+// di partire. Si possono impostare anche da variabili d'ambiente Vercel.
+export const STRIPE_PRICES: Record<PianoId, string> = {
+  lancio: import.meta.env.VITE_STRIPE_PRICE_LANCIO || '',
+  base: import.meta.env.VITE_STRIPE_PRICE_BASE || '',
+  intermedio: import.meta.env.VITE_STRIPE_PRICE_INTERMEDIO || '',
+  premium: import.meta.env.VITE_STRIPE_PRICE_PREMIUM || '',
+};
 
 // ---------------------------------------------------------------------------
 // Load Stripe.js dynamically

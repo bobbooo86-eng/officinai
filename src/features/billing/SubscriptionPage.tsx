@@ -4,15 +4,15 @@ import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
 import {
   STRIPE_PRICES,
+  PREZZI_MENSILI,
   createCheckoutSession,
   createPortalSession,
   type PianoId,
-  type Periodo,
 } from '@/lib/stripe';
 
 // --- Types ---
 
-type Piano = 'starter' | 'professional' | 'enterprise';
+type Piano = PianoId;
 type StatoAbbonamento = 'attivo' | 'scaduto' | 'trial';
 type StatoPagamento = 'completato' | 'in_attesa' | 'fallito' | 'rimborsato';
 
@@ -42,54 +42,49 @@ interface PianoDef {
   id: Piano;
   nome: string;
   prezzoMensile: number;
-  prezzoAnnuale: number;
+  nota?: string;
   consigliato?: boolean;
   funzionalita: string[];
 }
 
+// Stessi piani della homepage: tutte le funzioni sono incluse in ogni
+// piano, cambia solo il numero di annunci nella compravendita (in arrivo).
+const FUNZIONI_INCLUSE = [
+  'Tutte le funzioni del gestionale',
+  'Utenti per titolare, accettazione e meccanici',
+  'Promemoria e notifiche ai clienti',
+];
+
 const PIANI: PianoDef[] = [
   {
-    id: 'starter',
-    nome: 'Starter',
-    prezzoMensile: 49,
-    prezzoAnnuale: 470, // ~39.17/mo => 20% discount
-    funzionalita: [
-      'Fino a 2 utenti',
-      '50 appuntamenti/mese',
-      'Chat cliente',
-      'Gestione base',
-    ],
-  },
-  {
-    id: 'professional',
-    nome: 'Professional',
-    prezzoMensile: 99,
-    prezzoAnnuale: 950, // ~79.17/mo => 20% discount
+    id: 'lancio',
+    nome: 'Lancio',
+    prezzoMensile: PREZZI_MENSILI.lancio,
+    nota: 'Prezzo bloccato per 12 mesi — riservato alle prime 20 officine',
     consigliato: true,
-    funzionalita: [
-      'Fino a 5 utenti',
-      'Appuntamenti illimitati',
-      'AI Diagnostica',
-      'Fatturazione elettronica',
-      'WhatsApp notifiche',
-      'Supporto prioritario',
-    ],
+    funzionalita: [...FUNZIONI_INCLUSE, 'Compravendita (in arrivo): 15 annunci'],
   },
   {
-    id: 'enterprise',
-    nome: 'Enterprise',
-    prezzoMensile: 199,
-    prezzoAnnuale: 1910, // ~159.17/mo => 20% discount
-    funzionalita: [
-      'Utenti illimitati',
-      'Tutto Professional +',
-      'API personalizzate',
-      'Multi-sede',
-      'Account manager dedicato',
-      'SLA garantito',
-    ],
+    id: 'base',
+    nome: 'Base',
+    prezzoMensile: PREZZI_MENSILI.base,
+    funzionalita: [...FUNZIONI_INCLUSE, 'Compravendita (in arrivo): 5 annunci'],
+  },
+  {
+    id: 'intermedio',
+    nome: 'Intermedio',
+    prezzoMensile: PREZZI_MENSILI.intermedio,
+    funzionalita: [...FUNZIONI_INCLUSE, 'Compravendita (in arrivo): 10 annunci'],
+  },
+  {
+    id: 'premium',
+    nome: 'Premium',
+    prezzoMensile: PREZZI_MENSILI.premium,
+    funzionalita: [...FUNZIONI_INCLUSE, 'Compravendita (in arrivo): 15 annunci'],
   },
 ];
+
+const ID_PIANI = PIANI.map((p) => p.id) as string[];
 
 // --- Helpers ---
 
@@ -179,7 +174,6 @@ export function SubscriptionPage() {
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
-  const [periodo, setPeriodo] = useState<Periodo>('monthly');
   const [errore, setErrore] = useState<string | null>(null);
 
   useEffect(() => {
@@ -219,17 +213,29 @@ export function SubscriptionPage() {
     fetchData();
   }, [officina]);
 
-  const pianoAttuale: Piano = (abbonamento?.piano as Piano) || (officina?.piano as Piano) || 'professional';
+  const pianoSalvato = abbonamento?.piano || officina?.piano || '';
+  const pianoAttuale: Piano = ID_PIANI.includes(pianoSalvato) ? (pianoSalvato as Piano) : 'base';
   const statoAttuale: StatoAbbonamento = abbonamento?.stato || 'attivo';
+  // In prova si paga lo stesso piano per attivarlo; da abbonati è già attivo.
+  const pianoGiaPagato = statoAttuale === 'attivo' && !!abbonamento?.stripe_subscription_id;
+  // Il piano Lancio si vede (e si paga) solo se l'officina è nata in Lancio.
+  const pianiVisibili = PIANI.filter((p) => p.id !== 'lancio' || pianoAttuale === 'lancio');
 
   // --- Stripe checkout ---
   const handleSelectPlan = async (piano: PianoId) => {
-    if (piano === pianoAttuale) return;
+    if (piano === pianoAttuale && pianoGiaPagato) return;
     setErrore(null);
+
+    const priceId = STRIPE_PRICES[piano];
+    if (!priceId) {
+      setErrore(
+        'I pagamenti online non sono ancora attivi. Per attivare il piano scrivi a supporto@myofficinai.it: ti rispondiamo subito.',
+      );
+      return;
+    }
     setCheckoutLoading(piano);
 
     try {
-      const priceId = STRIPE_PRICES[piano][periodo];
       const email = sessionUser?.email || officina?.email || '';
 
       if (!email || !officina?.id) {
@@ -345,7 +351,7 @@ export function SubscriptionPage() {
         </div>
         <div className="flex items-baseline gap-1 mb-3">
           <span className="text-3xl font-extrabold text-blue-600">
-            {formatCurrency(pianoCorrenteDef?.prezzoMensile || 99)}
+            {formatCurrency(pianoCorrenteDef?.prezzoMensile || PREZZI_MENSILI.base)}
           </span>
           <span className="text-sm text-gray-500">/mese</span>
         </div>
@@ -388,62 +394,18 @@ export function SubscriptionPage() {
         )}
       </Card>
 
-      {/* Billing Period Toggle */}
       <div>
-        <h3 className="font-semibold text-gray-900 mb-3">Scegli il tuo piano</h3>
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <button
-            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-              periodo === 'monthly'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-            onClick={() => setPeriodo('monthly')}
-          >
-            Mensile
-          </button>
-          <button
-            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
-              periodo === 'yearly'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-            onClick={() => setPeriodo('yearly')}
-          >
-            Annuale
-            <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-              periodo === 'yearly'
-                ? 'bg-emerald-400 text-white'
-                : 'bg-emerald-100 text-emerald-700'
-            }`}>
-              -20%
-            </span>
-          </button>
-        </div>
+        <h3 className="font-semibold text-gray-900">Scegli il tuo piano</h3>
+        <p className="text-sm text-gray-500 mt-0.5">Prezzi mensili, IVA esclusa. Tutte le funzioni incluse in ogni piano, disdici quando vuoi.</p>
       </div>
 
       {/* Pricing Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {PIANI.map((piano) => {
+      <div className={`grid grid-cols-1 gap-4 ${pianiVisibili.length === 4 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'}`}>
+        {pianiVisibili.map((piano) => {
           const isAttuale = piano.id === pianoAttuale;
           const isConsigliato = piano.consigliato;
-          const pianoIndex = PIANI.findIndex((p) => p.id === piano.id);
-          const attualeIndex = PIANI.findIndex((p) => p.id === pianoAttuale);
-          const isDowngrade = pianoIndex < attualeIndex;
+          const isDowngrade = piano.prezzoMensile < (PIANI.find((p) => p.id === pianoAttuale)?.prezzoMensile ?? 0);
           const isCheckingOut = checkoutLoading === piano.id;
-
-          const prezzo =
-            periodo === 'yearly'
-              ? piano.prezzoAnnuale
-              : piano.prezzoMensile;
-          const prezzoLabel =
-            periodo === 'yearly'
-              ? `${formatCurrency(piano.prezzoAnnuale)}/anno`
-              : `${formatCurrency(piano.prezzoMensile)}/mese`;
-          const prezzoMensileEffettivo =
-            periodo === 'yearly'
-              ? piano.prezzoAnnuale / 12
-              : piano.prezzoMensile;
 
           return (
             <Card
@@ -460,7 +422,7 @@ export function SubscriptionPage() {
               {isConsigliato && !isAttuale && (
                 <div className="bg-blue-600 text-white text-xs font-bold text-center py-1.5 flex items-center justify-center gap-1">
                   <StarIcon />
-                  CONSIGLIATO
+                  OFFERTA DI LANCIO
                 </div>
               )}
               {/* Current plan badge */}
@@ -476,19 +438,12 @@ export function SubscriptionPage() {
                   <h4 className="text-lg font-bold text-gray-900">{piano.nome}</h4>
                   <div className="flex items-baseline gap-1 mt-1">
                     <span className="text-3xl font-extrabold text-gray-900">
-                      {formatCurrency(prezzoMensileEffettivo)}
+                      {formatCurrency(piano.prezzoMensile)}
                     </span>
                     <span className="text-sm text-gray-500">/mese</span>
                   </div>
-                  {periodo === 'yearly' && (
-                    <div className="mt-1 space-y-0.5">
-                      <p className="text-xs text-gray-400 line-through">
-                        {formatCurrency(piano.prezzoMensile)}/mese
-                      </p>
-                      <p className="text-xs text-emerald-600 font-medium">
-                        Fatturato {formatCurrency(piano.prezzoAnnuale)}/anno
-                      </p>
-                    </div>
+                  {piano.nota && (
+                    <p className="text-xs text-emerald-600 font-medium mt-1">{piano.nota}</p>
                   )}
                 </div>
 
@@ -503,7 +458,7 @@ export function SubscriptionPage() {
                 </ul>
 
                 {/* Action button */}
-                {isAttuale ? (
+                {isAttuale && pianoGiaPagato ? (
                   <Button variant="secondary" fullWidth disabled>
                     Piano attuale
                   </Button>
@@ -522,10 +477,12 @@ export function SubscriptionPage() {
                         </svg>
                         Reindirizzamento...
                       </span>
+                    ) : isAttuale ? (
+                      'Attiva questo piano'
                     ) : isDowngrade ? (
                       'Cambia piano'
                     ) : (
-                      'Upgrade'
+                      'Passa a questo piano'
                     )}
                   </Button>
                 )}

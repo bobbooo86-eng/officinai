@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
 import { getProvinceList, getComuniByProvincia } from '@/lib/provinceItaliane';
@@ -30,6 +30,18 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [deveConfermare, setDeveConfermare] = useState(false);
+  // Offerta di lancio: le prime 20 officine hanno piano Lancio (29 €) e
+  // 2 mesi gratis; dopo, piano Base con 1 mese di prova.
+  const [postiLancio, setPostiLancio] = useState<number | null>(null);
+  const lancioDisponibile = postiLancio === null || postiLancio > 0;
+  const mesiProva = lancioDisponibile ? 2 : 1;
+  const testoProva = mesiProva === 2 ? '2 mesi gratis' : '1 mese gratis';
+
+  useEffect(() => {
+    supabase.rpc('posti_lancio_rimasti').then(({ data, error }) => {
+      if (!error && typeof data === 'number') setPostiLancio(data);
+    });
+  }, []);
 
   // Step 1: Account
   const [email, setEmail] = useState('');
@@ -154,18 +166,29 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
 
       if (userErr) throw new Error('Errore nella creazione dell\'utente: ' + userErr.message);
 
-      // 4. Create trial subscription (2 months)
-      const trialEnd = new Date();
-      trialEnd.setMonth(trialEnd.getMonth() + 2);
-
-      const { error: subErr } = await supabase.from('abbonamenti').insert({
-        officina_id: officina.id,
-        piano: 'professional',
-        stato: 'trial',
-        data_inizio: new Date().toISOString(),
-        data_fine: trialEnd.toISOString(),
-        stripe_subscription_id: null,
-      });
+      // 4. Prova gratuita: piano Lancio (2 mesi) se ci sono ancora posti
+      // sui primi 20, altrimenti piano Base (1 mese). Il conteggio si
+      // rilegge adesso, non quello mostrato a inizio pagina.
+      const { data: postiOra } = await supabase.rpc('posti_lancio_rimasti');
+      const lancio = typeof postiOra === 'number' ? postiOra > 0 : lancioDisponibile;
+      const creaProva = (piano: 'lancio' | 'base', mesi: number) => {
+        const fine = new Date();
+        fine.setMonth(fine.getMonth() + mesi);
+        return supabase.from('abbonamenti').insert({
+          officina_id: officina.id,
+          piano,
+          stato: 'trial',
+          data_inizio: new Date().toISOString(),
+          data_fine: fine.toISOString(),
+          stripe_subscription_id: null,
+        });
+      };
+      let { error: subErr } = await creaProva(lancio ? 'lancio' : 'base', lancio ? 2 : 1);
+      // Se l'ultimo posto di lancio è stato preso nel frattempo, ripiega su Base.
+      if (subErr && lancio) {
+        ({ error: subErr } = await creaProva('base', 1));
+        if (!subErr) setPostiLancio(0);
+      }
       if (subErr) console.warn('Errore nella creazione dell\'abbonamento trial:', subErr.message);
 
       // Notify admin of new registration
@@ -199,7 +222,7 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
           <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white mb-3">Registrazione completata!</h1>
           <p className="text-gray-500 dark:text-gray-400 mb-2">Benvenuto in OfficinAI, {nome}!</p>
           <p className="text-gray-500 dark:text-gray-400 mb-8">
-            Hai <strong className="text-blue-600">2 mesi gratuiti</strong> per provare tutte le funzionalità.
+            Hai <strong className="text-blue-600">{mesiProva === 2 ? '2 mesi gratuiti' : '1 mese gratuito'}</strong> per provare tutte le funzionalità.
             Nessun addebito automatico.
           </p>
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/50 rounded-2xl p-6 mb-6">
@@ -238,7 +261,7 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
         <div className="text-center mb-6">
           <img src="/icons/icon-192.png" alt="OfficinAI" className="inline-block w-14 h-14 rounded-2xl mb-3 shadow-lg object-cover" />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Registrati su OfficinAI</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">2 mesi gratis · Nessuna carta richiesta</p>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{testoProva} · Nessuna carta richiesta</p>
         </div>
 
         {/* Progress steps */}
@@ -435,8 +458,20 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
                 </div>
                 <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/50 rounded-xl p-4">
                   <div className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">Il tuo piano</div>
-                  <div className="text-sm text-gray-900 dark:text-white font-bold">🎁 2 mesi gratuiti — Piano Professional</div>
-                  <div className="text-xs text-gray-500 mt-1">Nessun addebito. Dopo 2 mesi scegli il piano che preferisci o cancella gratis.</div>
+                  {lancioDisponibile ? (
+                    <>
+                      <div className="text-sm text-gray-900 dark:text-white font-bold">🎁 2 mesi gratuiti — Piano Lancio</div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        Sei tra le prime 20 officine: dopo la prova 29 €/mese, prezzo bloccato per 12 mesi.
+                        Nessun addebito automatico, puoi disdire gratis.
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-sm text-gray-900 dark:text-white font-bold">🎁 1 mese gratuito</div>
+                      <div className="text-xs text-gray-500 mt-1">Nessun addebito. Dopo la prova scegli il piano che preferisci (da 39 €/mese) o cancella gratis.</div>
+                    </>
+                  )}
                 </div>
               </div>
 

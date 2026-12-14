@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
 
         await supabase
           .from('officine')
-          .update({ piano: 'starter' })
+          .update({ piano: 'base' })
           .eq('id', officinaId);
       }
     }
@@ -269,23 +269,18 @@ Deno.serve(async (req: Request) => {
 // ---------------------------------------------------------------------------
 // Derive plan name from Stripe price ID.
 //
-// Gli ID prezzo di Stripe (es. price_1TLLm2LkrUabbK8j...) non contengono
-// mai la parola "starter"/"professional"/"enterprise": un controllo con
-// .includes() su quelle parole non scatta mai, e chi comprava "starter"
-// riceveva comunque "professional" per il fallback. L'unico modo
-// affidabile è questa mappa esplicita, che deve restare identica a
-// STRIPE_PRICES in src/lib/stripe.ts — quando si passa dalle chiavi di
-// test a quelle vere, questa mappa va aggiornata con i nuovi ID prezzo.
+// Gli ID prezzo di Stripe non contengono il nome del piano, quindi serve
+// una mappa esplicita. Gli ID dei 4 prezzi mensili (Lancio 29 €, Base 39 €,
+// Intermedio 69 €, Premium 99 €) si impostano come secret della funzione:
+// STRIPE_PRICE_LANCIO, STRIPE_PRICE_BASE, STRIPE_PRICE_INTERMEDIO,
+// STRIPE_PRICE_PREMIUM (gli stessi valori di VITE_STRIPE_PRICE_* lato app).
 // ---------------------------------------------------------------------------
-const PREZZO_A_PIANO: Record<string, string> = {
-  'price_1TLLm2LkrUabbK8jrYyWmu0t': 'starter', // starter mensile
-  'price_1TLLm4LkrUabbK8j7G3IdJ3W': 'starter', // starter annuale
-  'price_1TLLm6LkrUabbK8j91fGRRot': 'professional', // professional mensile
-  'price_1TLLmwLkrUabbK8jOPaebqYn': 'professional', // professional annuale
-  'price_1TLLmzLkrUabbK8jgFEP2kOt': 'enterprise', // enterprise mensile
-  'price_1TLLn0LkrUabbK8jy6yJnUCM': 'enterprise', // enterprise annuale
-};
+const PREZZO_A_PIANO: Record<string, string> = Object.fromEntries(
+  (['lancio', 'base', 'intermedio', 'premium'] as const)
+    .map((piano) => [Deno.env.get(`STRIPE_PRICE_${piano.toUpperCase()}`) ?? '', piano])
+    .filter(([priceId]) => priceId !== ''),
+);
 
 function derivePianoFromPriceId(priceId: string): string {
-  return PREZZO_A_PIANO[priceId] ?? 'professional';
+  return PREZZO_A_PIANO[priceId] ?? 'base';
 }

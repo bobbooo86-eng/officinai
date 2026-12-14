@@ -14,7 +14,7 @@ interface OfficinaRiga {
   archiviata: boolean;
 }
 
-type Piano = 'starter' | 'professional' | 'enterprise';
+type Piano = 'lancio' | 'base' | 'intermedio' | 'premium';
 type StatoAbbonamento = 'trial' | 'attivo' | 'scaduto';
 
 interface AbbonamentoRiga {
@@ -28,7 +28,7 @@ interface AbbonamentoRiga {
 // Prezzi mensili indicativi (gli stessi di SubscriptionPage), solo per
 // stimare l'incasso ricorrente nel pannello — non la fonte di verita'
 // dei prezzi veri, che restano su Stripe.
-const PREZZO_MENSILE: Record<Piano, number> = { starter: 49, professional: 99, enterprise: 199 };
+const PREZZO_MENSILE: Record<Piano, number> = { lancio: 29, base: 39, intermedio: 69, premium: 99 };
 
 function formatData(dateStr?: string | null): string {
   if (!dateStr) return '—';
@@ -109,7 +109,7 @@ function DettaglioOfficina({ officina, abbonamento, onClose, onAggiornato, onArc
   const [titolare, setTitolare] = useState<{ nome: string; email: string; tel: string } | null | undefined>(undefined);
   const [nClienti, setNClienti] = useState<number | null>(null);
   const [nAppuntamenti, setNAppuntamenti] = useState<number | null>(null);
-  const [piano, setPiano] = useState<Piano>(abbonamento?.piano || 'professional');
+  const [piano, setPiano] = useState<Piano>(abbonamento?.piano || 'base');
   const [stato, setStato] = useState<StatoAbbonamento>(abbonamento?.stato || 'trial');
   const [dataFine, setDataFine] = useState<string>(
     abbonamento?.data_fine ? abbonamento.data_fine.slice(0, 10) : addGiorni(new Date(), 60).toISOString().slice(0, 10)
@@ -239,9 +239,10 @@ function DettaglioOfficina({ officina, abbonamento, onClose, onAggiornato, onArc
                 onChange={(e) => setPiano(e.target.value as Piano)}
                 className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white"
               >
-                <option value="starter">Starter</option>
-                <option value="professional">Professional</option>
-                <option value="enterprise">Enterprise</option>
+                <option value="lancio">Lancio (29 €)</option>
+                <option value="base">Base (39 €)</option>
+                <option value="intermedio">Intermedio (69 €)</option>
+                <option value="premium">Premium (99 €)</option>
               </select>
             </div>
             <div>
@@ -282,7 +283,7 @@ function DettaglioOfficina({ officina, abbonamento, onClose, onAggiornato, onArc
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             rows={3}
-            placeholder="Es. contattato il 12/11, interessato al piano Professional..."
+            placeholder="Es. contattato il 12/11, interessato al piano Intermedio..."
             className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm resize-none"
           />
           <Button variant="secondary" fullWidth className="mt-2" onClick={salvaNota} disabled={salvandoNota}>

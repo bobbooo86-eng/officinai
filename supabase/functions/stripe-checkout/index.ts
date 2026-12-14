@@ -4,6 +4,7 @@
 // POST { action: 'cancel', subscriptionId } => { ok: true }
 
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3?target=deno';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,6 +15,17 @@ const corsHeaders = {
 
 const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY') ?? '';
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'http://localhost:5173';
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+
+// Solo i 4 prezzi mensili ufficiali sono acquistabili (stessi secret del
+// webhook). Il prezzo Lancio (29 €) solo per le officine nate in Lancio.
+const PREZZO_LANCIO = Deno.env.get('STRIPE_PRICE_LANCIO') ?? '';
+const PREZZI_VALIDI = new Set(
+  ['LANCIO', 'BASE', 'INTERMEDIO', 'PREMIUM']
+    .map((p) => Deno.env.get(`STRIPE_PRICE_${p}`) ?? '')
+    .filter((id) => id !== ''),
+);
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -62,6 +74,27 @@ Deno.serve(async (req: Request) => {
         },
         400,
       );
+    }
+
+    if (!PREZZI_VALIDI.has(priceId)) {
+      return jsonResponse({ error: 'Piano non valido.' }, 400);
+    }
+
+    if (priceId === PREZZO_LANCIO) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const { data: abbo } = await supabase
+        .from('abbonamenti')
+        .select('piano')
+        .eq('officina_id', officinaId)
+        .order('data_inizio', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (abbo?.piano !== 'lancio') {
+        return jsonResponse(
+          { error: 'Il piano Lancio è riservato alle prime 20 officine.' },
+          403,
+        );
+      }
     }
 
     const session = await stripe.checkout.sessions.create({
