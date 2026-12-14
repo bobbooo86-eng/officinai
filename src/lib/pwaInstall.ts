@@ -13,7 +13,13 @@ let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let installed = false;
 const listeners = new Set<() => void>();
 
+// useSyncExternalStore richiede che lo snapshot sia lo stesso oggetto
+// finche' nulla cambia: un oggetto nuovo a ogni lettura manda React in un
+// ciclo infinito di render (errore #185, pagina bianca).
+let snapshot = { canInstall: false, installed: false };
+
 function notify() {
+  snapshot = { canInstall: deferredPrompt !== null, installed };
   listeners.forEach((l) => l());
 }
 
@@ -37,7 +43,7 @@ export function subscribePwaInstall(cb: () => void) {
 }
 
 export function getPwaInstallSnapshot() {
-  return { canInstall: deferredPrompt !== null, installed };
+  return snapshot;
 }
 
 export async function promptPwaInstall(): Promise<boolean> {
