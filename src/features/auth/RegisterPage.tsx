@@ -29,6 +29,7 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [deveConfermare, setDeveConfermare] = useState(false);
 
   // Step 1: Account
   const [email, setEmail] = useState('');
@@ -111,6 +112,18 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
       const userId = authData.user?.id;
       if (!userId) throw new Error('Errore nella creazione dell\'account');
 
+      // Con la conferma email attiva, Supabase non segnala un errore per
+      // un'email gia' registrata (per non rivelare quali esistono):
+      // restituisce un utente senza identities. Va fermato qui, prima di
+      // creare un'officina legata a un account di cui chi si registra non
+      // possiede la password.
+      if (authData.user?.identities?.length === 0) {
+        throw new Error('Questa email è già registrata. Accedi con la tua password, oppure usa un\'altra email.');
+      }
+
+      // Senza sessione l'account va prima confermato dal link nell'email.
+      setDeveConfermare(!authData.session);
+
       // 2. Create officina record
       const { data: officina, error: offErr } = await supabase
         .from('officine')
@@ -165,10 +178,11 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
 
       setSuccess(true);
 
-      // Auto-login after 2 seconds
-      setTimeout(async () => {
-        await initialize();
-      }, 2000);
+      if (authData.session) {
+        setTimeout(async () => {
+          await initialize();
+        }, 2000);
+      }
 
     } catch (err: any) {
       setError(err.message || 'Errore durante la registrazione');
@@ -193,7 +207,25 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
             <div className="text-lg font-bold text-gray-900 dark:text-white">{nomeOfficina}</div>
             <div className="text-sm text-gray-500">{email}</div>
           </div>
-          <p className="text-sm text-gray-400 animate-pulse">Accesso in corso...</p>
+          {deveConfermare ? (
+            <div className="space-y-4">
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-2xl p-5 text-left">
+                <div className="text-sm font-bold text-amber-800 dark:text-amber-200 mb-1">📧 Ultimo passo: conferma la tua email</div>
+                <div className="text-sm text-amber-700 dark:text-amber-300">
+                  Ti abbiamo inviato un'email a <strong>{email}</strong>. Apri il link al suo interno per attivare
+                  l'account, poi accedi. Se non la trovi, controlla anche nello spam.
+                </div>
+              </div>
+              <button
+                onClick={onGoLogin}
+                className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 cursor-pointer"
+              >
+                Vai all'accesso
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-400 animate-pulse">Accesso in corso...</p>
+          )}
         </div>
       </div>
     );

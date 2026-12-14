@@ -21,6 +21,7 @@ export function RegisterClientePage({ onGoLogin }: RegisterClientePageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [deveConfermare, setDeveConfermare] = useState(false);
 
   // Step 1: Account
   const [email, setEmail] = useState('');
@@ -110,26 +111,37 @@ export function RegisterClientePage({ onGoLogin }: RegisterClientePageProps) {
       const userId = authData.user?.id;
       if (!userId) throw new Error('Errore nella creazione dell\'account');
 
-      // 2. Create cliente record
-      const { data: cliente, error: clienteErr } = await supabase
+      // Email gia' registrata: Supabase non da' errore ma un utente senza
+      // identities (vedi RegisterPage).
+      if (authData.user?.identities?.length === 0) {
+        throw new Error('Questa email è già registrata. Accedi con la tua password, oppure usa un\'altra email.');
+      }
+
+      setDeveConfermare(!authData.session);
+
+      // 2. Create cliente record. L'id si genera qui e l'insert non
+      // rilegge la riga: prima della conferma email chi si registra non
+      // ha sessione (ruolo anon), puo' inserire in clienti ma non
+      // leggerli, e un insert con .select() verrebbe rifiutato dalla RLS.
+      const clienteId = crypto.randomUUID();
+      const { error: clienteErr } = await supabase
         .from('clienti')
         .insert({
+          id: clienteId,
           officina_id: selectedOfficina.id,
           nome: `${nome} ${cognome}`,
           email: email,
           tel: telefono,
-        })
-        .select()
-        .single();
+        });
 
       if (clienteErr) throw new Error('Errore nella creazione del profilo: ' + clienteErr.message);
 
       // 3. Create vehicle if provided
-      if (marca.trim() && modello.trim() && targa.trim() && cliente) {
+      if (marca.trim() && modello.trim() && targa.trim()) {
         const { error: veicoloErr } = await supabase
           .from('veicoli')
           .insert({
-            cliente_id: cliente.id,
+            cliente_id: clienteId,
             marca: marca.trim(),
             modello: modello.trim(),
             targa: targa.trim().toUpperCase(),
@@ -150,10 +162,11 @@ export function RegisterClientePage({ onGoLogin }: RegisterClientePageProps) {
 
       setSuccess(true);
 
-      // Auto-login after 2 seconds
-      setTimeout(async () => {
-        await initialize();
-      }, 2000);
+      if (authData.session) {
+        setTimeout(async () => {
+          await initialize();
+        }, 2000);
+      }
 
     } catch (err: any) {
       setError(err.message || 'Errore durante la registrazione');
@@ -168,10 +181,30 @@ export function RegisterClientePage({ onGoLogin }: RegisterClientePageProps) {
         <div className="w-full max-w-md text-center">
           <div className="text-6xl mb-4">🎉</div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Account creato!</h2>
-          <p className="text-gray-500 dark:text-gray-400">Accesso in corso alla tua area personale...</p>
-          <div className="mt-6">
-            <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          </div>
+          {deveConfermare ? (
+            <div className="space-y-4 mt-4">
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-2xl p-5 text-left">
+                <div className="text-sm font-bold text-amber-800 dark:text-amber-200 mb-1">📧 Ultimo passo: conferma la tua email</div>
+                <div className="text-sm text-amber-700 dark:text-amber-300">
+                  Ti abbiamo inviato un'email a <strong>{email}</strong>. Apri il link al suo interno per attivare
+                  l'account, poi accedi. Se non la trovi, controlla anche nello spam.
+                </div>
+              </div>
+              <button
+                onClick={onGoLogin}
+                className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 cursor-pointer"
+              >
+                Vai all'accesso
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="text-gray-500 dark:text-gray-400">Accesso in corso alla tua area personale...</p>
+              <div className="mt-6">
+                <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
