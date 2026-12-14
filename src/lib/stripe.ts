@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 // ---------------------------------------------------------------------------
 
 const STRIPE_PUBLISHABLE_KEY =
-  import.meta.env.VITE_STRIPE_KEY || '';
+  import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || import.meta.env.VITE_STRIPE_KEY || '';
 
 // Piani (solo mensili), allineati alla homepage:
 // Lancio 29 € (prime 20 officine, prezzo bloccato 12 mesi), Base 39 €,

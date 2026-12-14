@@ -77,10 +77,14 @@ Deno.serve(async (req: Request) => {
 
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(
+      // In Deno la verifica deve essere asincrona (Web Crypto): la versione
+      // sincrona constructEvent fallisce sempre e rifiuta ogni evento.
+      event = await stripe.webhooks.constructEventAsync(
         body,
         signature,
         STRIPE_WEBHOOK_SECRET,
+        undefined,
+        Stripe.createSubtleCryptoProvider(),
       );
     } catch (err) {
       console.error('[stripe-webhook] Firma non valida:', err);
