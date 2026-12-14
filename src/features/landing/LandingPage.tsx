@@ -640,6 +640,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
               >
                 🎬 Guarda la demo (2 min)
               </button>
+              <InstallAppButton variant="hero" className="px-8 py-4 text-lg" />
             </div>
             <p className="mt-4 text-sm text-gray-400 animate-fade-in-up-3">
               Nessuna carta di credito · Setup in 2 minuti · Cancella quando vuoi
