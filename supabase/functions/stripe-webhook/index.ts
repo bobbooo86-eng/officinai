@@ -47,6 +47,30 @@ function mapPeriodo(interval: string): string {
   return interval === 'year' ? 'annuale' : 'mensile';
 }
 
+// Le versioni API di Stripe più recenti (2025+) hanno spostato alcuni campi:
+// le date del periodo stanno sull'elemento dell'abbonamento e l'ID
+// abbonamento della fattura sta in parent.subscription_details. Il webhook
+// creato dalla dashboard usa la versione del conto, quindi si leggono
+// entrambe le forme.
+function periodo(sub: any): { inizio: string; fine: string } {
+  const item = sub?.items?.data?.[0] ?? {};
+  const start = sub?.current_period_start ?? item.current_period_start ?? Math.floor(Date.now() / 1000);
+  const end = sub?.current_period_end ?? item.current_period_end ?? start + 31 * 24 * 3600;
+  return {
+    inizio: new Date(start * 1000).toISOString(),
+    fine: new Date(end * 1000).toISOString(),
+  };
+}
+
+function subscriptionIdDaFattura(invoice: any): string {
+  const sub =
+    invoice?.subscription ??
+    invoice?.parent?.subscription_details?.subscription ??
+    invoice?.lines?.data?.[0]?.parent?.subscription_item_details?.subscription ??
+    '';
+  return typeof sub === 'string' ? sub : sub?.id ?? '';
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -120,12 +144,8 @@ Deno.serve(async (req: Request) => {
             officina_id: officinaId,
             piano,
             stato: 'attivo',
-            data_inizio: new Date(
-              subscription.current_period_start * 1000,
-            ).toISOString(),
-            data_fine: new Date(
-              subscription.current_period_end * 1000,
-            ).toISOString(),
+            data_inizio: periodo(subscription).inizio,
+            data_fine: periodo(subscription).fine,
             stripe_customer_id: customerId,
             stripe_subscription_id: subscriptionId,
           },
@@ -164,12 +184,8 @@ Deno.serve(async (req: Request) => {
         .update({
           piano,
           stato,
-          data_inizio: new Date(
-            subscription.current_period_start * 1000,
-          ).toISOString(),
-          data_fine: new Date(
-            subscription.current_period_end * 1000,
-          ).toISOString(),
+          data_inizio: periodo(subscription).inizio,
+          data_fine: periodo(subscription).fine,
         })
         .eq('officina_id', officinaId);
 
@@ -206,7 +222,7 @@ Deno.serve(async (req: Request) => {
     // -----------------------------------------------------------------------
     if (event.type === 'invoice.payment_succeeded') {
       const invoice = event.data.object as Stripe.Invoice;
-      const subscriptionId = invoice.subscription as string;
+      const subscriptionId = subscriptionIdDaFattura(invoice);
 
       if (subscriptionId) {
         const subscription =
@@ -232,7 +248,7 @@ Deno.serve(async (req: Request) => {
     // -----------------------------------------------------------------------
     if (event.type === 'invoice.payment_failed') {
       const invoice = event.data.object as Stripe.Invoice;
-      const subscriptionId = invoice.subscription as string;
+      const subscriptionId = subscriptionIdDaFattura(invoice);
 
       if (subscriptionId) {
         const subscription =
