@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
           {
             officina_id: officinaId,
             piano,
-            stato: 'attivo',
+            stato: mapStato(subscription.status),
             data_inizio: periodo(subscription).inizio,
             data_fine: periodo(subscription).fine,
             stripe_customer_id: customerId,
@@ -224,7 +224,8 @@ Deno.serve(async (req: Request) => {
       const invoice = event.data.object as Stripe.Invoice;
       const subscriptionId = subscriptionIdDaFattura(invoice);
 
-      if (subscriptionId) {
+      // La fattura da 0 € dell'inizio prova non è un pagamento.
+      if (subscriptionId && (invoice.amount_paid ?? 0) > 0) {
         const subscription =
           await stripe.subscriptions.retrieve(subscriptionId);
         const officinaId = subscription.metadata?.officina_id;
