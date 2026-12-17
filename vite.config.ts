@@ -46,6 +46,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         navigateFallback: '/index.html',
+        // robots.txt e sitemap.xml devono arrivare sempre dal server.
+        navigateFallbackDenylist: [/^\/robots\.txt$/, /^\/sitemap\.xml$/],
         // Senza questo, la cache di una versione precedente puo' restare
         // a meta' invalidata dopo un aggiornamento (alcuni file vecchi
         // ancora in cache, altri nuovi): con tanti aggiornamenti ravvicinati

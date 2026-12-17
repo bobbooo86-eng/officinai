@@ -10,43 +10,97 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-    <meta name="description" content="OfficinAI - La piattaforma all-in-one per la gestione intelligente della tua officina meccanica. Appuntamenti, clienti, fatturazione, AI diagnostica." />
-    <meta name="keywords" content="officina, gestione officina, software officina, meccanico, appuntamenti, fatturazione elettronica, diagnosi auto, OBD2, AI" />
+    <title>MyOfficinAI – Gestionale per officine meccaniche | 2 mesi gratis</title>
+    <meta name="description" content="MyOfficinAI (OfficinAI) è il gestionale per officine auto nato in officina: lavori, preventivi, clienti, promemoria e fatture in un'unica app. Creato da un meccanico a Roma. Prova gratis." />
+    <meta name="keywords" content="myofficinai, officinai, gestionale officina, software officina meccanica, programma officina auto, gestione officina, preventivi officina, meccanico" />
     <meta name="author" content="OfficinAI" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://www.myofficinai.it/" />
     <!-- Open Graph -->
-    <meta property="og:title" content="OfficinAI - Gestione Intelligente Officina" />
-    <meta property="og:description" content="La piattaforma all-in-one per la gestione intelligente della tua officina meccanica. Appuntamenti, clienti, fatturazione, AI diagnostica." />
+    <meta property="og:site_name" content="MyOfficinAI" />
+    <meta property="og:title" content="MyOfficinAI – Il gestionale per officine nato in officina" />
+    <meta property="og:description" content="Lavori, preventivi, clienti e promemoria in un'unica app. Creato da un meccanico per la sua officina a Roma. 2 mesi gratis per le prime 20 officine." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://officinai.it" />
-    <meta property="og:image" content="https://officinai.it/og-image.png" />
+    <meta property="og:url" content="https://www.myofficinai.it/" />
+    <meta property="og:image" content="https://www.myofficinai.it/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="it_IT" />
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="OfficinAI - Gestione Intelligente Officina" />
-    <meta name="twitter:description" content="La piattaforma all-in-one per la gestione intelligente della tua officina meccanica. Appuntamenti, clienti, fatturazione, AI diagnostica." />
-    <!-- Canonical -->
-    <link rel="canonical" href="https://officinai.it" />
-    <title>OfficinAI</title>
+    <meta name="twitter:title" content="MyOfficinAI – Il gestionale per officine nato in officina" />
+    <meta name="twitter:description" content="Lavori, preventivi, clienti e promemoria in un'unica app. 2 mesi gratis per le prime 20 officine." />
+    <meta name="twitter:image" content="https://www.myofficinai.it/og-image.png" />
     <!-- Structured Data -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "OfficinAI",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
-      "description": "Piattaforma gestione officina meccanica con AI",
-      "offers": {
-        "@type": "Offer",
-        "price": "49",
-        "priceCurrency": "EUR"
-      }
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://www.myofficinai.it/#website",
+          "url": "https://www.myofficinai.it/",
+          "name": "MyOfficinAI",
+          "alternateName": ["OfficinAI", "My OfficinAI", "myofficinai.it"],
+          "inLanguage": "it-IT",
+          "publisher": { "@id": "https://www.myofficinai.it/#organization" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://www.myofficinai.it/#organization",
+          "name": "OfficinAI",
+          "alternateName": "MyOfficinAI",
+          "url": "https://www.myofficinai.it/",
+          "logo": "https://www.myofficinai.it/icons/icon-512.png",
+          "email": "supporto@myofficinai.it",
+          "telephone": "+39 348 855 2285",
+          "address": { "@type": "PostalAddress", "addressLocality": "Roma", "addressCountry": "IT" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "MyOfficinAI",
+          "alternateName": "OfficinAI",
+          "url": "https://www.myofficinai.it/",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "Gestionale per officine meccaniche",
+          "operatingSystem": "Web, Android, iOS",
+          "inLanguage": "it-IT",
+          "description": "Gestionale per officine auto: lavori in kanban, preventivi, clienti, veicoli, promemoria e fatture in un'unica app.",
+          "image": "https://www.myofficinai.it/og-image.png",
+          "publisher": { "@id": "https://www.myofficinai.it/#organization" },
+          "offers": {
+            "@type": "AggregateOffer",
+            "priceCurrency": "EUR",
+            "lowPrice": "29",
+            "highPrice": "99",
+            "offerCount": "4"
+          }
+        }
+      ]
     }
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Contenuto di base per Google e per chi ha JavaScript disattivato:
+           React lo sostituisce appena l'app parte. -->
+      <main style="font-family:system-ui,sans-serif;background:#000;color:#fff;min-height:100vh;padding:48px 20px;text-align:center">
+        <img src="/icons/icon-192.png" alt="Logo MyOfficinAI" width="96" height="96" />
+        <h1>MyOfficinAI – Il gestionale per officine nato in officina</h1>
+        <p>OfficinAI organizza lavori, preventivi e clienti in un'unica app. L'ha creata un meccanico per la sua officina, Garage 257 a Roma. Ora è pronta per la tua.</p>
+        <h2>Cosa fa</h2>
+        <ul style="list-style:none;padding:0">
+          <li>Dashboard kanban: ogni auto sotto controllo, dall'arrivo alla consegna</li>
+          <li>Preventivi e fatture in pochi tocchi</li>
+          <li>Schede clienti e veicoli, storico interventi</li>
+          <li>Promemoria e notifiche ai clienti</li>
+          <li>Ruoli per titolare, accettazione e meccanici</li>
+        </ul>
+        <h2>Prezzi</h2>
+        <p>Lancio 29 €/mese (prime 20 officine, 2 mesi gratis) · Base 39 € · Intermedio 69 € · Premium 99 €. Tutte le funzioni incluse.</p>
+        <p><a href="/" style="color:#D4AF37">Prova gratis MyOfficinAI</a> · supporto@myofficinai.it · WhatsApp 348 855 2285</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
