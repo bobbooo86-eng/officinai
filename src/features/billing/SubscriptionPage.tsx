@@ -175,6 +175,26 @@ export function SubscriptionPage() {
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
+  // Ritorno da Stripe Checkout: ?success=true oppure ?canceled=true
+  const [esitoPagamento] = useState<'ok' | 'annullato' | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('success')) return 'ok';
+    if (params.get('canceled')) return 'annullato';
+    return null;
+  });
+  const [ricarica, setRicarica] = useState(0);
+
+  // Il webhook Stripe aggiorna l'abbonamento qualche secondo dopo il
+  // pagamento: si ricarica un paio di volte per mostrare il piano nuovo.
+  useEffect(() => {
+    if (esitoPagamento !== 'ok') return;
+    const t1 = setTimeout(() => setRicarica((n) => n + 1), 4000);
+    const t2 = setTimeout(() => setRicarica((n) => n + 1), 10000);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [esitoPagamento]);
 
   useEffect(() => {
     if (!officina) return;
@@ -211,7 +231,7 @@ export function SubscriptionPage() {
     };
 
     fetchData();
-  }, [officina]);
+  }, [officina, ricarica]);
 
   const pianoSalvato = abbonamento?.piano || officina?.piano || '';
   const pianoAttuale: Piano = ID_PIANI.includes(pianoSalvato) ? (pianoSalvato as Piano) : 'base';
@@ -314,6 +334,20 @@ export function SubscriptionPage() {
         <p className="text-sm text-gray-500 mt-0.5">Gestisci il tuo piano e la fatturazione</p>
       </div>
 
+      {esitoPagamento === 'ok' && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <p className="text-sm text-emerald-800 font-medium">Abbonamento attivato, grazie!</p>
+          <p className="text-sm text-emerald-700 mt-0.5">
+            La ricevuta arriva via email. Se il piano qui sotto non è ancora aggiornato, attendi qualche secondo.
+          </p>
+        </div>
+      )}
+      {esitoPagamento === 'annullato' && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <p className="text-sm text-amber-800">Pagamento annullato: non ti è stato addebitato nulla.</p>
+        </div>
+      )}
+
       {/* Error banner */}
       {errore && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
@@ -397,6 +431,11 @@ export function SubscriptionPage() {
       <div>
         <h3 className="font-semibold text-gray-900">Scegli il tuo piano</h3>
         <p className="text-sm text-gray-500 mt-0.5">Prezzi mensili, IVA esclusa. Tutte le funzioni incluse in ogni piano, disdici quando vuoi.</p>
+        {statoAttuale === 'trial' && abbonamento?.data_fine && (
+          <p className="text-sm text-emerald-700 font-medium mt-2">
+            Sei in prova gratuita: inserisci ora la carta, il primo addebito parte solo il {formatDate(abbonamento.data_fine)}.
+          </p>
+        )}
       </div>
 
       {/* Pricing Cards */}
