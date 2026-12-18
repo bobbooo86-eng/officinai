@@ -168,12 +168,10 @@ export const useAuthStore = create<AuthState>((set) => ({
         .maybeSingle();
 
       if (!utente) {
-        const { data: pending } = await supabase
-          .from('utenti')
-          .select('id')
-          .eq('email', email)
-          .eq('attivo', false)
-          .maybeSingle();
+        // Chi e' in attesa di approvazione non puo' leggere la propria
+        // riga (migrazione 049): lo si chiede a una funzione che
+        // risponde solo si'/no.
+        const { data: pending } = await supabase.rpc('mio_account_in_attesa');
         if (pending) {
           await supabase.auth.signOut().catch(() => {});
           return { error: 'Il tuo account è in attesa di approvazione da parte del titolare dell\'officina.' };

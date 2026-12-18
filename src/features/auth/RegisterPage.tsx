@@ -147,7 +147,9 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
           p_iva: pIva,
           piano: 'trial',
         })
-        .select()
+        // Solo id: senza sessione (conferma email) il ruolo anon puo'
+        // leggere solo id, nome e indirizzo delle officine (migrazione 049).
+        .select('id')
         .single();
 
       if (offErr) throw new Error('Errore nella creazione dell\'officina: ' + offErr.message);
