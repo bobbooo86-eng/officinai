@@ -29,8 +29,9 @@ insert into appuntamenti(id, officina_id, cliente_id, data_ora, stato) values
 insert into movimenti(officina_id, tipo, importo) values
   ('aaaaaaaa-0000-0000-0000-00000000000a', 'incasso_extra', 10),
   ('bbbbbbbb-0000-0000-0000-00000000000b', 'incasso_extra', 20);
-insert into preventivi(id, appuntamento_id, stato, totale) values
-  ('aaaaaaaa-0000-0000-0000-0000000000f1', 'aaaaaaaa-0000-0000-0000-0000000000a1', 'inviato', 100);
+insert into preventivi(id, appuntamento_id, stato, totale, righe) values
+  ('aaaaaaaa-0000-0000-0000-0000000000f1', 'aaaaaaaa-0000-0000-0000-0000000000a1', 'inviato', 100,
+   '[{"tipo":"manodopera","desc":"Tagliando","qta":1,"prezzo":60},{"tipo":"ricambio","desc":"Filtro olio","qta":1,"prezzo":15}]');
 
 -- Anonimo
 set local role anon;
@@ -89,6 +90,26 @@ do $$ begin
   update preventivi set stato = 'accettato' where id = 'aaaaaaaa-0000-0000-0000-0000000000f1';
   insert into r values ('cliente A accetta il preventivo', 'OK', case when found then 'OK' else '0 righe' end);
 exception when others then insert into r values ('cliente A accetta il preventivo', 'OK', 'ERRORE ' || sqlerrm); end $$;
+reset role;
+
+-- Converti in lavoro (dopo che il cliente ha accettato)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"email":"tit.b@test.invalid","role":"authenticated"}', true);
+do $$ begin
+  perform converti_preventivo_in_lavoro('aaaaaaaa-0000-0000-0000-0000000000f1');
+  insert into r values ('titolare B converte preventivo di A', 'BLOCCATO', 'PASSATO');
+exception when others then insert into r values ('titolare B converte preventivo di A', 'BLOCCATO', 'BLOCCATO'); end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"email":"tit.a@test.invalid","role":"authenticated"}', true);
+do $$ declare f1 uuid; f2 uuid; begin
+  f1 := converti_preventivo_in_lavoro('aaaaaaaa-0000-0000-0000-0000000000f1');
+  f2 := converti_preventivo_in_lavoro('aaaaaaaa-0000-0000-0000-0000000000f1');
+  insert into r values ('converti due volte: stessa scheda', 'OK', case when f1 = f2 then 'OK' else 'DOPPIONE' end);
+exception when others then insert into r values ('converti due volte: stessa scheda', 'OK', 'ERRORE ' || sqlerrm); end $$;
+insert into r select 'schede per appuntamento convertito', '1', count(*)::text from foglio_lavoro where appuntamento_id = 'aaaaaaaa-0000-0000-0000-0000000000a1';
+insert into r select 'ricambi copiati nella scheda', '1', count(*)::text from ricambi_usati u join foglio_lavoro f on f.id = u.foglio_lavoro_id where f.appuntamento_id = 'aaaaaaaa-0000-0000-0000-0000000000a1';
+insert into r select 'appuntamento passato in lavorazione', 'in_lavorazione', stato from appuntamenti where id = 'aaaaaaaa-0000-0000-0000-0000000000a1';
 reset role;
 
 -- Esito

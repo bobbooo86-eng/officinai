@@ -1454,6 +1454,9 @@ interface PreventivoListItem {
   veicolo_targa?: string;
   veicolo_desc?: string;
   fermo_macchina?: string;
+  // "Converti in lavoro": quando è stata creata la scheda di lavoro
+  convertito_il?: string | null;
+  foglio_lavoro_id?: string | null;
 }
 
 export function PreventiviPage({ onSelectAppuntamento, onNavigateToFatture, externalSearch, resetSignal }: { onSelectAppuntamento?: (app: any) => void; onNavigateToCalendar?: (date: Date) => void; onNavigateToFatture?: () => void; externalSearch?: string; resetSignal?: number }) {
@@ -1480,6 +1483,7 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToFatture, exte
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingPreventivo, setDeletingPreventivo] = useState(false);
   const [generatingFattura, setGeneratingFattura] = useState(false);
+  const [convertendo, setConvertendo] = useState(false);
   const [fatturaEsistente, setFatturaEsistente] = useState<string | null>(null);
 
   // Quando l'utente clicca di nuovo sul tab Preventivi mentre e' gia' attivo,
@@ -1955,6 +1959,29 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToFatture, exte
       setFatturaEsistente(nuovaFattura.numero);
     };
 
+    const apriAppuntamento = async () => {
+      const { data } = await supabase.from('appuntamenti').select('*, clienti(nome,tel), veicoli(marca,modello,targa)').eq('id', p.appuntamento_id).single();
+      if (data && onSelectAppuntamento) onSelectAppuntamento(data);
+    };
+
+    // Crea (o riprende) la scheda di lavoro dell'appuntamento con le
+    // lavorazioni e i ricambi del preventivo. Tutto lato database in una
+    // sola operazione: un doppio tocco non crea doppioni.
+    const convertiInLavoro = async () => {
+      if (convertendo) return;
+      setConvertendo(true);
+      const { data: foglioId, error } = await supabase.rpc('converti_preventivo_in_lavoro', { p_preventivo_id: p.id });
+      setConvertendo(false);
+      if (error || !foglioId) {
+        alert('Conversione non riuscita: ' + (error?.message || 'errore sconosciuto'));
+        return;
+      }
+      const aggiornato = { ...p, convertito_il: new Date().toISOString(), foglio_lavoro_id: foglioId as string };
+      setSelectedPreventivo(aggiornato);
+      setPreventivi((prev) => prev.map((x) => (x.id === p.id ? aggiornato : x)));
+      await apriAppuntamento();
+    };
+
     return (
       <div className="p-4 space-y-4 pb-24">
         {/* Header */}
@@ -2286,10 +2313,7 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToFatture, exte
                 </button>
               ) : (
                 <button
-                  onClick={async () => {
-                    const { data } = await supabase.from('appuntamenti').select('*, clienti(nome,tel), veicoli(marca,modello,targa)').eq('id', p.appuntamento_id).single();
-                    if (data && onSelectAppuntamento) onSelectAppuntamento(data);
-                  }}
+                  onClick={apriAppuntamento}
                   className="flex-1 py-3 rounded-xl border-2 border-blue-200 text-blue-700 font-semibold text-sm hover:bg-blue-50 cursor-pointer transition-colors"
                 >
                   📅 Vai all'appuntamento
@@ -2303,6 +2327,24 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToFatture, exte
                 {deletingPreventivo ? '...' : '🗑️'}
               </button>
             </div>
+            {p.stato === 'accettato' && (
+              p.convertito_il ? (
+                <button
+                  onClick={apriAppuntamento}
+                  className="w-full py-3 rounded-xl border-2 border-orange-200 text-orange-700 font-semibold text-sm hover:bg-orange-50 cursor-pointer transition-colors"
+                >
+                  🔧 Lavoro creato il {new Date(p.convertito_il).toLocaleDateString('it-IT')} — apri la scheda
+                </button>
+              ) : (
+                <button
+                  onClick={convertiInLavoro}
+                  disabled={convertendo}
+                  className="w-full py-3 rounded-xl bg-orange-500 text-white font-semibold text-sm hover:bg-orange-600 disabled:opacity-50 cursor-pointer transition-colors"
+                >
+                  {convertendo ? 'Creazione scheda...' : '🔧 Converti in lavoro'}
+                </button>
+              )
+            )}
             {p.stato === 'accettato' && (
               fatturaEsistente ? (
                 <button
