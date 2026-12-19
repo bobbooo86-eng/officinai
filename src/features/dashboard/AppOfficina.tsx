@@ -38,6 +38,10 @@ const TABS = [
   { id: 'altro', label: 'Altro', icon: '⚙️' },
 ];
 
+// Soldi e statistiche: non per l'operaio (anche il database glieli nega).
+const TAB_SOLO_GESTORI = ['cassa', 'analytics'];
+const FAB_SOLO_GESTORI = ['incasso', 'spesa_off', 'spesa_tit', 'spesa_affitto', 'revisione_gianni', 'centraline_daniele'];
+
 export function AppOfficina() {
   const { officina, utente } = useAuthStore();
   const [activeTab, setActiveTab] = useHistoryState('officina-tab', 'home', (v) =>
@@ -57,6 +61,11 @@ export function AppOfficina() {
   const [cassaOpenTipo, setCassaOpenTipo] = useState<MovimentoTipo | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [apriNuovoCliente, setApriNuovoCliente] = useState(0);
+  const isOperaio = utente?.ruolo === 'operaio';
+
+  useEffect(() => {
+    if (isOperaio && TAB_SOLO_GESTORI.includes(activeTab)) setActiveTab('home');
+  }, [isOperaio, activeTab, setActiveTab]);
 
   const loadRichiesteCount = useCallback(async () => {
     if (!officina) return;
@@ -110,7 +119,7 @@ export function AppOfficina() {
     setActiveTab('cassa');
   };
 
-  const tabsWithBadge = TABS.map((t) => ({
+  const tabsWithBadge = TABS.filter((t) => !isOperaio || !TAB_SOLO_GESTORI.includes(t.id)).map((t) => ({
     ...t,
     badge: t.id === 'agenda' ? richiesteCount : undefined,
   }));
@@ -308,14 +317,14 @@ export function AppOfficina() {
         />
       )}
       {activeTab === 'magazzino' && <Suspense fallback={<PageSkeleton />}><InventoryPage resetSignal={resetSignal} /></Suspense>}
-      {activeTab === 'analytics' && (
+      {activeTab === 'analytics' && !isOperaio && (
         <Suspense fallback={<PageSkeleton />}>
           <AnalyticsPage onNavigateToCliente={(clienteId) => { setSelectedClienteId(clienteId); setActiveTab('clienti'); }} />
         </Suspense>
       )}
       {activeTab === 'fatture' && <Suspense fallback={<PageSkeleton />}><InvoicePage resetSignal={resetSignal} /></Suspense>}
       {activeTab === 'obd' && <Suspense fallback={<PageSkeleton />}><OBDScansPage /></Suspense>}
-      {activeTab === 'cassa' && (
+      {activeTab === 'cassa' && !isOperaio && (
         <Suspense fallback={<PageSkeleton />}>
           <CassaPage initialOpen={cassaOpenTipo} onOpenHandled={() => setCassaOpenTipo(null)} resetSignal={resetSignal} />
         </Suspense>
@@ -456,7 +465,7 @@ export function AppOfficina() {
               { id: 'spesa_affitto', icon: '🏠', label: 'Spesa affitto', desc: 'Affitto dei locali dell\'officina', onClick: () => fabApriCassaConTipo('spesa_affitto'), color: 'from-pink-50 to-rose-50 border-pink-200' },
               { id: 'revisione_gianni', icon: '🔧', label: 'Revisione (Gianni)', desc: 'Spesa per revisioni fatte da Gianni', onClick: () => fabApriCassaConTipo('spesa_revisione_gianni'), color: 'from-orange-50 to-amber-50 border-orange-200' },
               { id: 'centraline_daniele', icon: '💻', label: 'Centraline (Daniele)', desc: 'Spesa per centraline fatte da Daniele', onClick: () => fabApriCassaConTipo('spesa_centraline_daniele'), color: 'from-cyan-50 to-sky-50 border-cyan-200' },
-            ]).map((opt) => (
+            ]).filter((opt) => !isOperaio || !FAB_SOLO_GESTORI.includes(opt.id)).map((opt) => (
               <button
                 key={opt.id}
                 onClick={opt.onClick}

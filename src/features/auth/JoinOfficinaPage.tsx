@@ -42,10 +42,9 @@ export function JoinOfficinaPage({ onGoLogin, onGoBack }: JoinOfficinaPageProps)
   useEffect(() => {
     const fetchOfficine = async () => {
       setLoadingOfficine(true);
-      const { data } = await supabase
-        .from('officine')
-        .select('id, nome, indirizzo')
-        .order('nome', { ascending: true });
+      // Elenco pubblico (solo id, nome, indirizzo): la tabella officine
+      // non è leggibile da chi non ha ancora un account.
+      const { data } = await supabase.rpc('cerca_officine', { p_testo: null });
       setOfficine((data as Officina[]) || []);
       setLoadingOfficine(false);
     };
@@ -121,27 +120,8 @@ export function JoinOfficinaPage({ onGoLogin, onGoBack }: JoinOfficinaPageProps)
       });
       if (userErr) throw new Error("Errore nella creazione dell'utente: " + userErr.message);
 
-      try {
-        const { data: adminUtenti } = await supabase
-          .from('utenti')
-          .select('id')
-          .eq('officina_id', selectedOfficinaId)
-          .eq('ruolo', 'titolare')
-          .eq('attivo', true);
-
-        if (adminUtenti && adminUtenti.length > 0) {
-          const rows = adminUtenti.map((u) => ({
-            officina_id: selectedOfficinaId,
-            utente_id: u.id,
-            tipo: 'staff',
-            titolo: 'Nuova richiesta staff',
-            messaggio: `${nome} ${cognome} vuole iscriversi come ${ruolo}. Approvala in Impostazioni → Team.`,
-          }));
-          await supabase.from('notifiche').insert(rows);
-        }
-      } catch {
-        // ignore
-      }
+      // La notifica al titolare la crea il database (trigger
+      // notifica_richiesta_staff): chi è in attesa non può leggere lo staff.
 
       supabase.functions
         .invoke('notify-registration', {

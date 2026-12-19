@@ -51,12 +51,8 @@ export function RegisterClientePage({ onGoLogin }: RegisterClientePageProps) {
     if (searchQuery.length < 2) { setOfficine([]); return; }
     const timer = setTimeout(async () => {
       setSearchLoading(true);
-      const { data } = await supabase
-        .from('officine')
-        .select('id, nome, indirizzo')
-        .ilike('nome', `%${searchQuery}%`)
-        .limit(10);
-      setOfficine(data || []);
+      const { data } = await supabase.rpc('cerca_officine', { p_testo: searchQuery });
+      setOfficine((data || []).slice(0, 10));
       setSearchLoading(false);
     }, 300);
     return () => clearTimeout(timer);

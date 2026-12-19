@@ -136,19 +136,20 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
       // Senza sessione l'account va prima confermato dal link nell'email.
       setDeveConfermare(!authData.session);
 
-      // 2. Create officina record
-      const { data: officina, error: offErr } = await supabase
+      // 2. Create officina record. L'id si genera qui: chi si registra non
+      // può rileggere la tabella officine finché non è titolare attivo.
+      const officina = { id: crypto.randomUUID() };
+      const { error: offErr } = await supabase
         .from('officine')
         .insert({
+          id: officina.id,
           nome: nomeOfficina,
           indirizzo: `${indirizzo}, ${cap} ${citta} (${provincia})`,
           tel: telefono,
           email: email,
           p_iva: pIva,
           piano: 'trial',
-        })
-        .select()
-        .single();
+        });
 
       if (offErr) throw new Error('Errore nella creazione dell\'officina: ' + offErr.message);
 

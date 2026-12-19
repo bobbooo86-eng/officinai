@@ -42,6 +42,7 @@ const SOURCES = [
   'supabase/migrations/046_elimina_officina_definitivamente.sql',
   'supabase/migrations/047_utenti_rls_corretta.sql',
   'supabase/migrations/048_piani_lancio.sql',
+  'supabase/migrations/049_sicurezza_multi_tenant.sql',
 ];
 const TARGET = 'src/lib/dbRepairSql.ts';
 
