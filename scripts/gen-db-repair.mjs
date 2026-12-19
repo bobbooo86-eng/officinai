@@ -45,6 +45,7 @@ const SOURCES = [
   'supabase/migrations/049_sicurezza_multi_tenant.sql',
   'supabase/migrations/050_converti_preventivo_in_lavoro.sql',
   'supabase/migrations/051_promo_porta_tre_officine.sql',
+  'supabase/migrations/052_prova_un_mese_quattordici_giorni.sql',
 ];
 const TARGET = 'src/lib/dbRepairSql.ts';
 

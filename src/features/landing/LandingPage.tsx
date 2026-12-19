@@ -284,7 +284,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
                   </button>
                 ) : (
                   <button onClick={() => { closeDemo(); onEnter(); }} className="px-5 py-2 bg-[#D4AF37] text-black rounded-xl text-sm font-bold hover:bg-[#E5C158] cursor-pointer">
-                    {lancioEsaurito ? 'Prova gratis per 1 mese' : 'Prova gratis per 2 mesi'} →
+                    {lancioEsaurito ? 'Prova gratis per 14 giorni' : 'Prova gratis per 1 mese'} →
                   </button>
                 )}
               </div>
@@ -346,7 +346,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
             Garage 257 a Roma. Ora è pronta per la tua.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up-2">
-            <button onClick={onEnter} className={btnGold}>{lancioEsaurito ? 'Prova gratis per 1 mese' : 'Prova gratis per 2 mesi'} →</button>
+            <button onClick={onEnter} className={btnGold}>{lancioEsaurito ? 'Prova gratis per 14 giorni' : 'Prova gratis per 1 mese'} →</button>
             <button onClick={() => setShowDemo(true)} className={btnOutline}>▶ Guarda la demo in 2 minuti</button>
           </div>
           <div className="mt-5 flex justify-center animate-fade-in-up-2">
@@ -354,10 +354,10 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
           </div>
           <p className="mt-6 text-sm text-white/60 animate-fade-in-up-2">
             {lancioEsaurito ? (
-              <>Offerta di lancio esaurita: <strong className="text-[#D4AF37]">1 mese di prova gratis</strong> per tutti.</>
+              <>Offerta di lancio esaurita: <strong className="text-[#D4AF37]">14 giorni di prova gratis</strong> per tutti.</>
             ) : (
               <>
-                Solo per le prime {POSTI_TOTALI} officine: 2 mesi gratis e prezzo bloccato.{' '}
+                Solo per le prime {POSTI_TOTALI} officine: 1 mese gratis e prezzo bloccato.{' '}
                 <strong className="text-[#D4AF37]">Restano {POSTI_RIMASTI} posti.</strong>
               </>
             )}
@@ -469,7 +469,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
               Prezzo di lancio, <span className="gold-text">solo per le prime {POSTI_TOTALI} officine.</span>
             </h2>
             <p className="text-lg text-white/70 leading-relaxed max-w-3xl mx-auto">
-              Le prime {POSTI_TOTALI} officine provano OfficinAI gratis per 2 mesi, poi pagano 29 € al mese, bloccati per 12 mesi.
+              Le prime {POSTI_TOTALI} officine provano OfficinAI gratis per 1 mese, poi pagano 29 € al mese, bloccati per 12 mesi.
               Tutte le funzioni incluse, avvio seguito personalmente da me. Dopo i primi {POSTI_TOTALI}, il prezzo passa ai tre piani standard.
             </p>
             <p className="mt-5 inline-block rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-5 py-3 text-base text-white/90">
@@ -514,7 +514,7 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
             La tua officina, <span className="gold-text">più ordinata da domani.</span>
           </h2>
           <p className="text-lg text-white/70 leading-relaxed mb-10">
-            2 mesi gratis per le prime {POSTI_TOTALI} officine, poi 1 mese di prova per tutti. Attivo in 24 ore, ti aiuto io
+            1 mese gratis per le prime {POSTI_TOTALI} officine, poi 14 giorni di prova per tutti. Attivo in 24 ore, ti aiuto io
             a configurarlo, nessun contratto vincolante, disdici quando vuoi.
           </p>
           <button onClick={onEnter} className={btnGold}>Inizia ora →</button>
