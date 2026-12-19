@@ -271,7 +271,7 @@ export function SubscriptionPage() {
       );
 
       // Redirect to Stripe Checkout
-      window.location.href = sessionUrl;
+      window.location.assign(sessionUrl);
     } catch (err: unknown) {
       const message =
         err instanceof Error

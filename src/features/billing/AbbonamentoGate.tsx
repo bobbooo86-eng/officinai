@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
 import { Loader, Button } from '@/components/ui';
-import { SubscriptionPage } from './SubscriptionPage';
+
+const SubscriptionPage = lazy(() => import('./SubscriptionPage').then((m) => ({ default: m.SubscriptionPage })));
 
 interface AbbonamentoRiga {
   stato: 'trial' | 'attivo' | 'scaduto';
@@ -86,7 +87,7 @@ export function AbbonamentoGate({ children }: { children: React.ReactNode }) {
         Il tuo abbonamento è scaduto: scegli un piano per continuare a usare OfficinAI.
       </div>
       <div className="max-w-5xl mx-auto">
-        <SubscriptionPage />
+        <Suspense fallback={null}><SubscriptionPage /></Suspense>
       </div>
       <div className="text-center pb-8">
         <button

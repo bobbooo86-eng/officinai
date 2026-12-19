@@ -115,8 +115,8 @@ export function NuovoAppuntamento({ onBack, onCreated, initialDate }: NuovoAppun
       if (appErr) throw new Error('Errore creazione appuntamento: ' + appErr.message);
 
       onCreated(app);
-    } catch (err: any) {
-      setError(err.message || 'Errore');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'Errore');
     } finally {
       setLoading(false);
       submittingRef.current = false;

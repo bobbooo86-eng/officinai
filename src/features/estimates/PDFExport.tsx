@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { fmtEuro, escapeHtml } from '@/lib/format';
 import { useAuthStore } from '@/stores/authStore';
 import type { Appuntamento, Officina, Preventivo } from '@/types/database';

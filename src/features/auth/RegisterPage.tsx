@@ -208,8 +208,8 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
         }, 2000);
       }
 
-    } catch (err: any) {
-      setError(err.message || 'Errore durante la registrazione');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'Errore durante la registrazione');
     } finally {
       setLoading(false);
     }

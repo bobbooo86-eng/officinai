@@ -6,6 +6,7 @@ import { DateField } from '@/components/DateField';
 import { dayKey, todayKey } from '@/lib/format';
 import type { Appuntamento, Movimento } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 // Formato "YYYY-MM-DD" in ora locale per l'input date: con toISOString()
 // diretto la data mostrata potrebbe slittare di un giorno vicino alla
 // mezzanotte per il fuso orario.
@@ -786,7 +787,7 @@ export function IncassiOfficina({ officinaId }: { officinaId?: string }) {
       fornitore_pagato_da_cliente: false,
     };
     setAppuntamenti((prev) => prev.map((x) => (x.id === a.id ? { ...x, pagamento: nuovoPagamento } : x)));
-    await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', a.id);
+    controlla(await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', a.id));
   };
 
   // Idem, per il caso in cui e' il cliente a pagare il fornitore dei
@@ -799,7 +800,7 @@ export function IncassiOfficina({ officinaId }: { officinaId?: string }) {
       ricambi_pagati_subito: false,
     };
     setAppuntamenti((prev) => prev.map((x) => (x.id === a.id ? { ...x, pagamento: nuovoPagamento } : x)));
-    await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', a.id);
+    controlla(await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', a.id));
   };
 
   useEffect(() => {

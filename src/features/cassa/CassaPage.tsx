@@ -15,6 +15,7 @@ import { dayKey } from '@/lib/format';
 import { SEGNO, TIPI_CON_SPESE_LAVORAZIONE, incassoMovimento, spesaMovimento, spesaRicambi } from './movimentiTotali';
 import type { Movimento, MovimentoTipo, MetodoPagamento, Utente, Appuntamento } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 type CassaTab = 'tutti' | 'incasso_extra' | 'da_incassare' | 'consegna_auto' | 'spesa_officina' | 'spesa_titolare' | 'spesa_affitto' | 'spesa_autoricambi' | 'spesa_monti' | 'dipendenti' | 'spesa_revisione_gianni' | 'spesa_centraline_daniele';
 
 interface TipoConfig {
@@ -119,7 +120,7 @@ export function CassaPage({ initialOpen, onOpenHandled, resetSignal }: CassaPage
       fornitore_pagato_da_cliente: false,
     };
     setIncassiAuto((prev) => prev.map((a) => (a.id === app.id ? { ...a, pagamento: nuovoPagamento } : a)));
-    await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', app.id);
+    controlla(await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', app.id));
   };
 
   // Idem, per il caso in cui e' il cliente a pagare il fornitore dei
@@ -132,7 +133,7 @@ export function CassaPage({ initialOpen, onOpenHandled, resetSignal }: CassaPage
       ricambi_pagati_subito: false,
     };
     setIncassiAuto((prev) => prev.map((a) => (a.id === app.id ? { ...a, pagamento: nuovoPagamento } : a)));
-    await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', app.id);
+    controlla(await supabase.from('appuntamenti').update({ pagamento: nuovoPagamento }).eq('id', app.id));
   };
 
   // Spunta rapida sulla riga, come toggleRicambiSubito ma per le spese
@@ -140,7 +141,7 @@ export function CassaPage({ initialOpen, onOpenHandled, resetSignal }: CassaPage
   const toggleSpeseLavorazioneConta = async (m: Movimento) => {
     const nuovoValore = m.spese_lavorazione_conta === false;
     setMovimenti((prev) => prev.map((mm) => (mm.id === m.id ? { ...mm, spese_lavorazione_conta: nuovoValore } : mm)));
-    await supabase.from('movimenti').update({ spese_lavorazione_conta: nuovoValore }).eq('id', m.id);
+    controlla(await supabase.from('movimenti').update({ spese_lavorazione_conta: nuovoValore }).eq('id', m.id));
   };
 
   // Nuovo movimento

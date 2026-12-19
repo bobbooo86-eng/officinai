@@ -21,6 +21,7 @@ import { restoDaIncassare, usePagamentoEditor, PagamentoEditFields, useAccontoEd
 import { VoiceButton } from '@/components/VoiceInput';
 import type { Appuntamento, Preventivo, PreventivoRiga, FoglioLavoro, Difetto, PagamentoInfo, PagamentoStato, Acconto, RicambioAcquistato } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 interface Props {
   appuntamento: Appuntamento;
   onBack: () => void;
@@ -485,7 +486,7 @@ export function AppointmentDetail({ appuntamento, onBack, onNavigateToCliente }:
             <button
               onClick={async () => {
                 if (!confirm('Riportare a "Prenotato"? (annulla ingresso in officina)')) return;
-                await supabase.from('appuntamenti').update({ stato: 'prenotato' }).eq('id', app.id);
+                controlla(await supabase.from('appuntamenti').update({ stato: 'prenotato' }).eq('id', app.id));
               }}
               className="text-[10px] text-amber-700 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded-lg transition-colors cursor-pointer"
             >
@@ -1139,7 +1140,7 @@ function TabStato({ app }: { app: Appuntamento }) {
   const notifyClienteInApp = async (titolo: string, messaggio: string) => {
     if (!app.cliente_id || !officina?.id) return;
     try {
-      await supabase.from('notifiche').insert({
+      controlla(await supabase.from('notifiche').insert({
         officina_id: officina.id,
         cliente_id: app.cliente_id,
         tipo: 'appuntamento',
@@ -1147,7 +1148,7 @@ function TabStato({ app }: { app: Appuntamento }) {
         messaggio,
         link_tipo: 'appuntamento',
         link_id: app.id,
-      });
+      }));
     } catch {
       // notifiche table may not yet support cliente_id — ignore
     }
@@ -1162,10 +1163,10 @@ function TabStato({ app }: { app: Appuntamento }) {
 
   const accettaRichiesta = async (conWhatsapp = false) => {
     setUpdating(true);
-    await supabase
+    controlla(await supabase
       .from('appuntamenti')
       .update({ stato: 'prenotato' })
-      .eq('id', app.id);
+      .eq('id', app.id));
 
     const d = parseISO(app.data_ora);
     const dataFmt = format(d, 'dd/MM/yyyy', { locale: itLocale });
@@ -1387,20 +1388,20 @@ function TabStato({ app }: { app: Appuntamento }) {
   const annullaAppuntamento = async () => {
     if (!confirm('Sei sicuro di voler annullare questo appuntamento?')) return;
     setUpdating(true);
-    await supabase
+    controlla(await supabase
       .from('appuntamenti')
       .update({ stato: 'annullato' })
-      .eq('id', app.id);
+      .eq('id', app.id));
     setUpdating(false);
   };
 
   const riportaAPrenotato = async () => {
     if (!confirm('Riportare l\'appuntamento a "Prenotato"?')) return;
     setUpdating(true);
-    await supabase
+    controlla(await supabase
       .from('appuntamenti')
       .update({ stato: 'prenotato' })
-      .eq('id', app.id);
+      .eq('id', app.id));
     setUpdating(false);
   };
 
@@ -1747,7 +1748,7 @@ function TabPreventivo({ appuntamentoId, appuntamento }: { appuntamentoId: strin
     };
 
     if (preventivo) {
-      await supabase.from('preventivi').update(payload).eq('id', preventivo.id);
+      controlla(await supabase.from('preventivi').update(payload).eq('id', preventivo.id));
     } else {
       const { data } = await supabase.from('preventivi').insert(payload).select().single();
       if (data) setPreventivo(data);
@@ -2106,7 +2107,7 @@ function TabFoglioLavoro({ appuntamentoId, statoAppuntamento, veicolo, veicoloKm
     setFoglio(data);
     // Auto-set stato to in_lavorazione if currently in_diagnosi
     if (statoAppuntamento === 'in_diagnosi') {
-      await supabase.from('appuntamenti').update({ stato: 'in_lavorazione' }).eq('id', appuntamentoId);
+      controlla(await supabase.from('appuntamenti').update({ stato: 'in_lavorazione' }).eq('id', appuntamentoId));
     }
     showToast('Scheda di lavoro creata');
   };
@@ -2184,7 +2185,7 @@ function TabFoglioLavoro({ appuntamentoId, statoAppuntamento, veicolo, veicoloKm
   };
 
   const updateDifetto = async (id: string, updates: Partial<Difetto>) => {
-    await supabase.from('difetti').update(updates).eq('id', id);
+    controlla(await supabase.from('difetti').update(updates).eq('id', id));
     setDifetti(difetti.map((d) => (d.id === id ? { ...d, ...updates } : d)));
   };
 
@@ -2200,7 +2201,7 @@ function TabFoglioLavoro({ appuntamentoId, statoAppuntamento, veicolo, veicoloKm
 
   const deleteDifetto = async (id: string) => {
     if (!confirm('Eliminare questo difetto?')) return;
-    await supabase.from('difetti').delete().eq('id', id);
+    controlla(await supabase.from('difetti').delete().eq('id', id));
     setDifetti(difetti.filter((d) => d.id !== id));
     showToast('Difetto rimosso');
   };
@@ -2217,15 +2218,15 @@ function TabFoglioLavoro({ appuntamentoId, statoAppuntamento, veicolo, veicoloKm
       .eq('id', foglio.id);
     if (error) { showToast('Lavoro non chiuso: ' + error.message); return; }
     setFoglio({ ...foglio, chiuso: true, fine: new Date().toISOString() });
-    await supabase.from('appuntamenti').update({ stato: 'pronto' }).eq('id', appuntamentoId);
+    controlla(await supabase.from('appuntamenti').update({ stato: 'pronto' }).eq('id', appuntamentoId));
     showToast('Lavoro completato');
   };
 
   const riapriFoglio = async () => {
     if (!foglio) return;
-    await supabase.from('foglio_lavoro').update({ chiuso: false, fine: null }).eq('id', foglio.id);
+    controlla(await supabase.from('foglio_lavoro').update({ chiuso: false, fine: null }).eq('id', foglio.id));
     setFoglio({ ...foglio, chiuso: false, fine: undefined });
-    await supabase.from('appuntamenti').update({ stato: 'in_lavorazione' }).eq('id', appuntamentoId);
+    controlla(await supabase.from('appuntamenti').update({ stato: 'in_lavorazione' }).eq('id', appuntamentoId));
     showToast('Lavoro riaperto');
   };
 

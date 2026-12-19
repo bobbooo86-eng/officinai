@@ -141,7 +141,7 @@ const dayNamesShort = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 const monthNames = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 const monthNamesShort = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
-export function CalendarView({ onSelect, initialDate, searchQuery = '', onNuovoAppuntamento }: CalendarViewProps) {
+export function CalendarView({ onSelect, initialDate, searchQuery = '' }: CalendarViewProps) {
   const { officina } = useAuthStore();
   const [appuntamenti, setAppuntamenti] = useState<Appuntamento[]>([]);
   const [loading, setLoading] = useState(true);

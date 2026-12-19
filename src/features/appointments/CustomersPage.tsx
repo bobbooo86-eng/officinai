@@ -7,6 +7,7 @@ import { StoricoVeicolo } from './StoricoVeicolo';
 import { VoiceButton } from '@/components/VoiceInput';
 import type { Cliente, Veicolo } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 type View = 'list' | 'add' | 'detail' | 'addVeicolo' | 'editVeicolo' | 'storicoVeicolo';
 
 // Nell'elenco serve anche sapere che auto ha ciascun cliente (marca/modello
@@ -48,7 +49,7 @@ export function CustomersPage({ initialClienteId, resetSignal, apriNuovoCliente,
     setView('list');
     setSelectedCliente(null);
     setSelectedVeicolo(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [resetSignal]);
 
   // Aperto dal FAB "Nuovo cliente" (da qualsiasi schermata): un contatore
@@ -283,6 +284,16 @@ export function CustomersPage({ initialClienteId, resetSignal, apriNuovoCliente,
 }
 
 // ==================== ADD CLIENTE FORM ====================
+function SectionTitle({ icon, title }: { icon: string; title: string }) {
+  return (
+    <div className="flex items-center gap-2 pt-2">
+      <span className="text-lg">{icon}</span>
+      <h3 className="text-sm font-bold text-gray-800">{title}</h3>
+      <div className="flex-1 h-px bg-gray-200" />
+    </div>
+  );
+}
+
 function AddClienteForm({ onBack, onSaved }: { onBack: () => void; onSaved: (c: Cliente) => void }) {
   const { officina } = useAuthStore();
   // Cliente fields
@@ -386,7 +397,7 @@ function AddClienteForm({ onBack, onSaved }: { onBack: () => void; onSaved: (c: 
           .upload(fileName, fotoLibretto, { cacheControl: '3600', upsert: true });
         if (!upErr) {
           const { data: urlData } = supabase.storage.from('foto-lavorazione').getPublicUrl(fileName);
-          await supabase.from('veicoli').update({ foto_libretto_url: urlData.publicUrl }).eq('id', nuovoVeicolo.id);
+          controlla(await supabase.from('veicoli').update({ foto_libretto_url: urlData.publicUrl }).eq('id', nuovoVeicolo.id));
         }
       }
     }
@@ -404,18 +415,10 @@ function AddClienteForm({ onBack, onSaved }: { onBack: () => void; onSaved: (c: 
     </button>
   );
 
-  const SectionTitle = ({ icon, title }: { icon: string; title: string }) => (
-    <div className="flex items-center gap-2 pt-2">
-      <span className="text-lg">{icon}</span>
-      <h3 className="text-sm font-bold text-gray-800">{title}</h3>
-      <div className="flex-1 h-px bg-gray-200" />
-    </div>
-  );
-
   return (
     <div className="p-4 space-y-3 pb-8">
       <div className="flex items-center gap-3">
-        <BackBtn />
+        {BackBtn()}
         <h2 className="text-lg font-bold text-gray-900">Nuovo cliente</h2>
       </div>
 
@@ -957,7 +960,7 @@ function AddVeicoloForm({ clienteId, veicolo, onBack, onSaved }: {
   const [scadenzaTagliando, setScadenzaTagliando] = useState(veicolo?.scadenze?.tagliando || '');
   const [scadenzaAssicurazione, setScadenzaAssicurazione] = useState(veicolo?.scadenze?.assicurazione || '');
   const [scadenzaBollo, setScadenzaBollo] = useState(veicolo?.scadenze?.bollo || '');
-  const [fotoLibrettoUrl, setFotoLibrettoUrl] = useState<string | null>(veicolo?.foto_libretto_url || null);
+  const [fotoLibrettoUrl] = useState<string | null>(veicolo?.foto_libretto_url || null);
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [errTarga, setErrTarga] = useState<string | null>(null);
@@ -1007,7 +1010,7 @@ function AddVeicoloForm({ clienteId, veicolo, onBack, onSaved }: {
         .upload(fileName, fotoFile, { cacheControl: '3600', upsert: true });
       if (!upErr) {
         const { data: urlData } = supabase.storage.from('foto-lavorazione').getPublicUrl(fileName);
-        await supabase.from('veicoli').update({ foto_libretto_url: urlData.publicUrl }).eq('id', veicoloId);
+        controlla(await supabase.from('veicoli').update({ foto_libretto_url: urlData.publicUrl }).eq('id', veicoloId));
       }
     }
 

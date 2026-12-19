@@ -90,7 +90,7 @@ function playNotificationSound() {
     gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
     osc2.start(now + 0.15);
     osc2.stop(now + 0.45);
-  } catch (e) {
+  } catch {
     // Audio not available
   }
 }

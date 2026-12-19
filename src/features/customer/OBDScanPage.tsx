@@ -95,13 +95,13 @@ export function OBDScanPage({ veicoli }: Props) {
         try {
           const service = await server.getPrimaryService(svcUuid);
           for (const txUuid of TX_CHAR_UUIDS) {
-            try { txChar = await service.getCharacteristic(txUuid); break; } catch {}
+            try { txChar = await service.getCharacteristic(txUuid); break; } catch { /* prova la prossima */ }
           }
           for (const rxUuid of RX_CHAR_UUIDS) {
-            try { rxChar = await service.getCharacteristic(rxUuid); break; } catch {}
+            try { rxChar = await service.getCharacteristic(rxUuid); break; } catch { /* prova la prossima */ }
           }
           if (txChar) break;
-        } catch {}
+        } catch { /* servizio non presente su questo adattatore */ }
       }
 
       if (!txChar) {
@@ -158,7 +158,8 @@ export function OBDScanPage({ veicoli }: Props) {
       // Send to officina
       await sendToOfficina(allCodes);
 
-    } catch (err: any) {
+    } catch (e: unknown) {
+      const err = e instanceof Error ? e : new Error(String(e));
       if (err.name === 'NotFoundError') {
         setErrorMsg('Nessun adattatore OBD trovato. Assicurati che sia collegato e acceso.');
       } else {

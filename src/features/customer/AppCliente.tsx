@@ -12,7 +12,7 @@ import { PhotoGallery } from '@/features/photos/PhotoGallery';
 
 const BookingPage = lazy(() => import('./BookingPage').then(m => ({ default: m.BookingPage })));
 const OBDScanPage = lazy(() => import('./OBDScanPage').then(m => ({ default: m.OBDScanPage })));
-import type { Appuntamento, Veicolo, Preventivo, Recensione } from '@/types/database';
+import type { Appuntamento, Veicolo, Preventivo } from '@/types/database';
 
 const TABS = [
   { id: 'home', label: 'Home', icon: '🏠' },
@@ -83,7 +83,7 @@ export function AppCliente() {
 
 // ==================== HOME ====================
 function ClienteHome() {
-  const { cliente, officina } = useAuthStore();
+  const { cliente } = useAuthStore();
   const [appAttivo, setAppAttivo] = useState<Appuntamento | null>(null);
   const [preventivo, setPreventivo] = useState<Preventivo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -229,7 +229,8 @@ function ClienteHome() {
           <h2 className="text-lg font-semibold text-gray-900">Tutto a posto!</h2>
           <p className="text-sm text-gray-500 mt-1">Nessun intervento in corso</p>
         </div>
-        <ReviewCard />
+        {/* chiamata come funzione: come componente si ricreava a ogni tasto e il commento perdeva il fuoco */}
+        {ReviewCard()}
       </div>
     );
   }
@@ -435,7 +436,7 @@ function ClienteHome() {
       )}
 
       {/* Recensione */}
-      <ReviewCard />
+      {ReviewCard()}
     </div>
   );
 }

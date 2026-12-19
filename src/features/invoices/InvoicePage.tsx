@@ -89,7 +89,7 @@ export function InvoicePage({ resetSignal }: { resetSignal?: number } = {}) {
     if (resetSignal === undefined) return;
     setView('list');
     setSelectedFattura(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [resetSignal]);
 
   const fetchFatture = async () => {

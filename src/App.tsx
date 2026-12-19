@@ -1,18 +1,22 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { useAuthStore } from '@/stores/authStore';
 import '@/stores/themeStore'; // Initialize theme on app load
 import { LoginPage } from '@/features/auth/LoginPage';
-import { RegisterPage } from '@/features/auth/RegisterPage';
 import { LandingPage } from '@/features/landing/LandingPage';
-import { AppOfficina } from '@/features/dashboard/AppOfficina';
-import { AppCliente } from '@/features/customer/AppCliente';
-import { RegisterClientePage } from '@/features/auth/RegisterClientePage';
-import { JoinOfficinaPage } from '@/features/auth/JoinOfficinaPage';
-import { OnboardingWizard } from '@/features/onboarding/OnboardingWizard';
 import { AbbonamentoGate } from '@/features/billing/AbbonamentoGate';
 import { Loader } from '@/components/ui';
+import { AvvisoErroreSalvataggio } from '@/components/AvvisoErroreSalvataggio';
+
+// Caricate solo quando servono: la homepage e il login si aprono subito
+// senza scaricare tutto il gestionale.
+const AppOfficina = lazy(() => import('@/features/dashboard/AppOfficina').then((m) => ({ default: m.AppOfficina })));
+const AppCliente = lazy(() => import('@/features/customer/AppCliente').then((m) => ({ default: m.AppCliente })));
+const OnboardingWizard = lazy(() => import('@/features/onboarding/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
+const RegisterPage = lazy(() => import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const RegisterClientePage = lazy(() => import('@/features/auth/RegisterClientePage').then((m) => ({ default: m.RegisterClientePage })));
+const JoinOfficinaPage = lazy(() => import('@/features/auth/JoinOfficinaPage').then((m) => ({ default: m.JoinOfficinaPage })));
 
 type Page = 'landing' | 'login' | 'register' | 'register-cliente' | 'join-officina' | 'choose-register';
 
@@ -60,14 +64,14 @@ export default function App() {
     initialize();
   }, [initialize]);
 
+  const schermataCaricamento = (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <Loader size="lg" text="Caricamento OfficinAI..." />
+    </div>
+  );
+
   const renderContent = () => {
-    if (loading) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-          <Loader size="lg" text="Caricamento OfficinAI..." />
-        </div>
-      );
-    }
+    if (loading) return schermataCaricamento;
 
     // If user is authenticated, show the app
     if (userType === 'officina') {
@@ -172,7 +176,8 @@ export default function App() {
 
   return (
     <>
-      {renderContent()}
+      <Suspense fallback={schermataCaricamento}>{renderContent()}</Suspense>
+      <AvvisoErroreSalvataggio />
       <Analytics />
       <SpeedInsights />
     </>

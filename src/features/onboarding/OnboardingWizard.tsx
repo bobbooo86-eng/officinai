@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, type ChangeEvent, type DragEvent } from 
 import { Button, Card, Input } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
+import { controlla } from '@/lib/erroriSalvataggio';
 import {
   validateEmail,
   validateRequired,
@@ -249,10 +250,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       updatePayload.logo_url = logoUrl;
     }
 
-    await supabase
+    controlla(await supabase
       .from('officine')
       .update(updatePayload)
-      .eq('id', officina.id);
+      .eq('id', officina.id));
   };
 
   const saveStep2 = async () => {
@@ -268,13 +269,13 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       chiusura: o.chiusura,
     }));
 
-    await supabase
+    controlla(await supabase
       .from('officine')
       .update({
         servizi: serviziAttivi,
         orari_apertura: orariData,
       })
-      .eq('id', officina.id);
+      .eq('id', officina.id));
   };
 
   const saveStep3 = async () => {

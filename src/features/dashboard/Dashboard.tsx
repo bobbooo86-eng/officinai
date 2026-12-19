@@ -10,6 +10,7 @@ import { PERIODI, inPeriodo, dataIncasso, incassato, restoDaIncassare, type Peri
 import { incassoMovimento, spesaMovimento, spesaRicambi } from '@/features/cassa/movimentiTotali';
 import type { Appuntamento, Magazzino, Movimento, PromemoriaPersonale } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 interface DashboardProps {
   onSelectAppuntamento: (a: Appuntamento) => void;
   onNavigateToAgenda?: (filtro?: string) => void;
@@ -245,7 +246,7 @@ export function Dashboard({ onSelectAppuntamento, onNavigateToAgenda, onNavigate
   const toggleFattoPromemoria = async (p: PromemoriaPersonale) => {
     const nuovoValore = !p.fatto;
     setPromemoriaPersonali((prev) => prev.map((pp) => (pp.id === p.id ? { ...pp, fatto: nuovoValore } : pp)));
-    await supabase.from('promemoria_personali').update({ fatto: nuovoValore }).eq('id', p.id);
+    controlla(await supabase.from('promemoria_personali').update({ fatto: nuovoValore }).eq('id', p.id));
   };
 
   const eliminaPromemoriaPersonale = async (id: string) => {

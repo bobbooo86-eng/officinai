@@ -11,6 +11,7 @@ import { ShareDocument } from '@/components/ShareDocument';
 import { VoiceButton } from '@/components/VoiceInput';
 import { type VoceTariffario, PREZZO_ORA, getSegmentoLabel, getSegmentoVeicolo, buildTariffario } from './tariffario';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 // ============================================================
 // COMPONENT
 // ============================================================
@@ -48,7 +49,7 @@ function PreventivoBuilder({ onBack }: { onBack: () => void }) {
   // Documento generato al salvataggio, tenuto anche se il caricamento su
   // Storage fallisce (es. bucket non configurato): permette comunque di
   // allegarlo manualmente al messaggio invece di inviarlo senza nulla.
-  const [savedPdfHtml, setSavedPdfHtml] = useState<string | null>(null);
+  const [, setSavedPdfHtml] = useState<string | null>(null);
   const [allegandoPreventivo, setAllegandoPreventivo] = useState(false);
   const [uploadingSavedPdf, setUploadingSavedPdf] = useState(false);
   // Id del preventivo appena salvato e dell'appuntamento segnaposto creato
@@ -553,7 +554,7 @@ function PreventivoBuilder({ onBack }: { onBack: () => void }) {
       return;
     }
     if (savedAppuntamentoId) {
-      await supabase.from('appuntamenti').delete().eq('id', savedAppuntamentoId);
+      controlla(await supabase.from('appuntamenti').delete().eq('id', savedAppuntamentoId));
     }
     setDeletingSaved(false);
     onBack();
@@ -667,7 +668,7 @@ function PreventivoBuilder({ onBack }: { onBack: () => void }) {
   // perche' nessuno di questi tre pulsanti aggiornava lo stato salvato.
   const marcaPreventivoInviato = async () => {
     if (!savedPreventivoId) return;
-    await supabase.from('preventivi').update({ stato: 'inviato' }).eq('id', savedPreventivoId);
+    controlla(await supabase.from('preventivi').update({ stato: 'inviato' }).eq('id', savedPreventivoId));
   };
 
   const handleStampa = async () => {
@@ -1455,7 +1456,7 @@ interface PreventivoListItem {
   fermo_macchina?: string;
 }
 
-export function PreventiviPage({ onSelectAppuntamento, onNavigateToCalendar, onNavigateToFatture, externalSearch, resetSignal }: { onSelectAppuntamento?: (app: any) => void; onNavigateToCalendar?: (date: Date) => void; onNavigateToFatture?: () => void; externalSearch?: string; resetSignal?: number }) {
+export function PreventiviPage({ onSelectAppuntamento, onNavigateToFatture, externalSearch, resetSignal }: { onSelectAppuntamento?: (app: any) => void; onNavigateToCalendar?: (date: Date) => void; onNavigateToFatture?: () => void; externalSearch?: string; resetSignal?: number }) {
   const { officina } = useAuthStore();
   const [view, setView] = useState<'list' | 'new' | 'detail'>('list');
   const [selectedPreventivo, setSelectedPreventivo] = useState<PreventivoListItem | null>(null);
@@ -1489,7 +1490,7 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToCalendar, onN
     setSelectedPreventivo(null);
     setEditMode(false);
     setShowConferma(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [resetSignal]);
 
   useEffect(() => {
@@ -1682,7 +1683,7 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToCalendar, onN
       .eq('id', p.appuntamento_id)
       .maybeSingle();
     if (app?.stato === 'bozza_preventivo') {
-      await supabase.from('appuntamenti').delete().eq('id', p.appuntamento_id);
+      controlla(await supabase.from('appuntamenti').delete().eq('id', p.appuntamento_id));
     }
     setDeletingListId(null);
     setPreventivi((prev) => prev.filter((x) => x.id !== p.id));
@@ -1711,7 +1712,7 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToCalendar, onN
     // accettato/rifiutato se viene rimandato in seguito.
     const marcaInviatoDettaglio = async () => {
       if (p.stato !== 'bozza') return;
-      await supabase.from('preventivi').update({ stato: 'inviato' }).eq('id', p.id);
+      controlla(await supabase.from('preventivi').update({ stato: 'inviato' }).eq('id', p.id));
       setSelectedPreventivo((prev) => (prev ? { ...prev, stato: 'inviato' } : prev));
       setPreventivi((prev) => prev.map((x) => (x.id === p.id ? { ...x, stato: 'inviato' } : x)));
     };
@@ -1898,7 +1899,7 @@ export function PreventiviPage({ onSelectAppuntamento, onNavigateToCalendar, onN
       // orfano nel database. Un appuntamento gia' confermato invece resta,
       // il cliente potrebbe averlo gia' fissato a prescindere dal documento.
       if (detailAppuntamento?.stato === 'bozza_preventivo') {
-        await supabase.from('appuntamenti').delete().eq('id', p.appuntamento_id);
+        controlla(await supabase.from('appuntamenti').delete().eq('id', p.appuntamento_id));
       }
       setDeletingPreventivo(false);
       setPreventivi((prev) => prev.filter((x) => x.id !== p.id));

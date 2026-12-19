@@ -5,6 +5,7 @@ import { FOTO_CATEGORIE } from '@/lib/constants';
 import { useAuthStore } from '@/stores/authStore';
 import type { Foto, FotoCategoria } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 interface PhotoGalleryProps {
   appuntamentoId: string;
   readOnly?: boolean; // For customer view
@@ -19,10 +20,6 @@ export function PhotoGallery({ appuntamentoId, readOnly = false }: PhotoGalleryP
   const [selectedFoto, setSelectedFoto] = useState<Foto | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    fetchFoto();
-  }, [appuntamentoId]);
 
   const fetchFoto = async () => {
     const query = supabase
@@ -41,6 +38,10 @@ export function PhotoGallery({ appuntamentoId, readOnly = false }: PhotoGalleryP
     setLoading(false);
   };
 
+  useEffect(() => {
+    fetchFoto();
+  }, [appuntamentoId]);
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -56,7 +57,7 @@ export function PhotoGallery({ appuntamentoId, readOnly = false }: PhotoGalleryP
         const fileName = `${appuntamentoId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
         // Upload to Supabase Storage
-        const { data: uploadData, error: storageError } = await supabase.storage
+        const { error: storageError } = await supabase.storage
           .from('foto-lavorazione')
           .upload(fileName, file, {
             cacheControl: '3600',
@@ -113,7 +114,7 @@ export function PhotoGallery({ appuntamentoId, readOnly = false }: PhotoGalleryP
     if (urlParts[1]) {
       await supabase.storage.from('foto-lavorazione').remove([urlParts[1]]);
     }
-    await supabase.from('foto').delete().eq('id', foto.id);
+    controlla(await supabase.from('foto').delete().eq('id', foto.id));
     setFoto((prev) => prev.filter((f) => f.id !== foto.id));
     setSelectedFoto(null);
   };

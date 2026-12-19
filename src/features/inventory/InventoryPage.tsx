@@ -55,7 +55,7 @@ export function InventoryPage({ resetSignal }: { resetSignal?: number } = {}) {
     if (resetSignal === undefined) return;
     setShowForm(false);
     setEditItem(emptyItem);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [resetSignal]);
 
   const saveItem = async () => {

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Button, Card, Badge, Input } from '@/components/ui';
+import { Button, Card, Badge } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { fmtEuro } from '@/lib/format';
 import { useAuthStore } from '@/stores/authStore';
 import type { Appuntamento } from '@/types/database';
 
+import { controlla } from '@/lib/erroriSalvataggio';
 interface AIDiagnosticsProps {
   appuntamento: Appuntamento;
 }
@@ -149,14 +150,14 @@ export function AIDiagnostics({ appuntamento }: AIDiagnosticsProps) {
 
   const salvaInKnowledgeBase = async () => {
     if (!result || !officina) return;
-    await supabase.from('casi_ai').insert({
+    controlla(await supabase.from('casi_ai').insert({
       officina_id: officina.id,
       codici_obd: codiciObd,
       problema: descrizioneProblema,
       soluzione: result.diagnosi,
       costo: result.costo_stimato.totale,
       condiviso: false,
-    });
+    }));
     setSalvato(true);
   };
 
