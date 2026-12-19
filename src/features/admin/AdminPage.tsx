@@ -12,6 +12,10 @@ interface OfficinaRiga {
   created_at: string;
   note_admin: string | null;
   archiviata: boolean;
+  // Promozione "Porta 3 officine"
+  codice_invito: string | null;
+  invitata_da: string | null;
+  prezzo_bloccato_vita_il: string | null;
 }
 
 type Piano = 'lancio' | 'base' | 'intermedio' | 'premium';
@@ -347,7 +351,7 @@ export function AdminPage() {
     const [{ data: off }, { data: abb }] = await Promise.all([
       supabase
         .from('officine')
-        .select('id, nome, email, tel, comune, provincia, created_at, note_admin, archiviata')
+        .select('id, nome, email, tel, comune, provincia, created_at, note_admin, archiviata, codice_invito, invitata_da, prezzo_bloccato_vita_il')
         .order('created_at', { ascending: false }),
       supabase.from('abbonamenti').select('officina_id, piano, stato, data_inizio, data_fine'),
     ]);
@@ -476,6 +480,15 @@ export function AdminPage() {
                     </span>
                   )}
                   {o.note_admin && <span className="text-gray-400">📝 nota salvata</span>}
+                  {o.codice_invito && <span className="font-mono text-gray-400">🎟️ {o.codice_invito}</span>}
+                  {o.invitata_da && (
+                    <span className="text-indigo-600">invitata da {officine.find((x) => x.id === o.invitata_da)?.nome || '—'}</span>
+                  )}
+                  {(() => {
+                    const portate = officine.filter((x) => x.invitata_da === o.id).length;
+                    return portate > 0 ? <span className="text-indigo-600 font-semibold">ha invitato {portate}</span> : null;
+                  })()}
+                  {o.prezzo_bloccato_vita_il && <span className="text-emerald-700 font-bold">🏆 29 € a vita</span>}
                 </div>
               </Card>
             );

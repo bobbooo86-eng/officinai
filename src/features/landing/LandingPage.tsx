@@ -472,6 +472,9 @@ export function LandingPage({ onEnter, onLogin }: LandingPageProps) {
               Le prime {POSTI_TOTALI} officine provano OfficinAI gratis per 2 mesi, poi pagano 29 € al mese, bloccati per 12 mesi.
               Tutte le funzioni incluse, avvio seguito personalmente da me. Dopo i primi {POSTI_TOTALI}, il prezzo passa ai tre piani standard.
             </p>
+            <p className="mt-5 inline-block rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-5 py-3 text-base text-white/90">
+              🏆 <strong className="text-[#D4AF37]">Porta 3 officine entro 3 mesi</strong> e i tuoi 29 € al mese restano bloccati <strong>per sempre</strong>.
+            </p>
           </AnimatedSection>
           <AnimatedSection delay={100}>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">

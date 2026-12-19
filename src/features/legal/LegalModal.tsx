@@ -36,6 +36,15 @@ function TerminiContent() {
         disdetta, effettuabile in qualsiasi momento dal portale di gestione Stripe raggiungibile
         dall'app.
       </p>
+      <p className="mt-2">
+        <strong>Prezzo di lancio e promozione "Porta 3 officine".</strong> Le officine
+        dell'offerta di lancio pagano 29 € al mese, prezzo bloccato per 12 mesi dalla prima
+        attivazione. Se un'officina di lancio, entro 3 mesi dalla propria registrazione, porta
+        su OfficinAI almeno 3 nuove officine (registrate con il suo codice invito) che
+        attivano un abbonamento a pagamento, il prezzo di 29 € al mese resta bloccato per
+        tutta la durata dell'abbonamento, finché non viene disdetto. Contano solo officine
+        reali e diverse tra loro; iscrizioni fittizie o duplicate non sono valide.
+      </p>
       <h3 className="font-bold text-gray-900 dark:text-white mt-5 mb-2">4. Dati e contenuti</h3>
       <p>
         I dati inseriti nell'officina (clienti, veicoli, appuntamenti, preventivi, fatture,

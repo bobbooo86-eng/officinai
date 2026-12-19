@@ -29,6 +29,7 @@ export function InvitaOfficine({ compatto = false }: { compatto?: boolean }) {
   const titolare = utente?.ruolo === 'titolare';
   const [prog, setProg] = useState<Programma | null>(null);
   const [copiato, setCopiato] = useState(false);
+  const [ora] = useState(() => Date.now());
 
   useEffect(() => {
     if (!titolare) return;
@@ -43,7 +44,7 @@ export function InvitaOfficine({ compatto = false }: { compatto?: boolean }) {
   if (!titolare || !prog || !prog.lancio || !prog.codice) return null;
 
   const scadenza = new Date(prog.scadenza);
-  const giorniRimasti = Math.ceil((scadenza.getTime() - Date.now()) / 86400000);
+  const giorniRimasti = Math.ceil((scadenza.getTime() - ora) / 86400000);
   const scaduta = giorniRimasti < 0;
   const vinto = !!prog.premio_il;
   if (compatto && (vinto || scaduta)) return null;
