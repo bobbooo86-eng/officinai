@@ -33,6 +33,7 @@ on:
       - 'supabase/migrations/01[3-9]_*.sql'
       - 'supabase/migrations/0[2-9][0-9]_*.sql'
       - '.github/workflows/supabase-migrate.yml'
+      - 'supabase/tests/**'
   workflow_dispatch:
 
 env:
@@ -90,54 +91,21 @@ jobs:
           fi
           echo "Tutte le migrazioni correttive sono state applicate."
 
-      - name: Verifica finale
-        if: always()
+      - name: Test di sicurezza (isolamento officine e ruoli)
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          [ -z "$TOKEN" ] && exit 0
-          verifica() {
-            curl -sS -X POST "https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query" \
-              -H "Authorization: Bearer ${TOKEN}" \
-              -H "Content-Type: application/json" \
-              --data "$(jq -n --arg q "$1" '{query: $q}')"
-            echo
-          }
-          echo "== Tabella movimenti =="
-          verifica "SELECT count(*) FROM movimenti;"
-          echo "== Tabella impostazioni_email =="
-          verifica "SELECT count(*) FROM impostazioni_email;"
-          echo "== Colonna clienti.attivo =="
-          verifica "SELECT column_name FROM information_schema.columns WHERE table_name = 'clienti' AND column_name = 'attivo';"
-
-          # --- Diagnostica RLS, secondo giro: la prima ha rivelato uno
-          # schema molto diverso da quello tracciato nelle migrazioni (nuove
-          # tabelle mai viste: accettazioni, schede_lavoro, inviti_staff,
-          # notifiche_scadenze_inviate, whatsapp_inviati, contatti_landing;
-          # nessuna funzione helper RLS presente). Serve il dettaglio vero
-          # prima di scrivere qualsiasi migrazione. ---
-          echo "== RLS attiva per tabella (public) =="
-          verifica "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname='public' ORDER BY tablename;"
-          echo "== Dettaglio policy esistenti (qual/with_check) =="
-          verifica "SELECT tablename, policyname, cmd, roles, qual, with_check FROM pg_policies WHERE schemaname='public' ORDER BY tablename, policyname;"
-          echo "== Colonne di tutte le tabelle public =="
-          verifica "SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name, ordinal_position;"
-          echo "== Funzioni in public (qualsiasi nome, non solo quelle previste) =="
-          verifica "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' ORDER BY proname;"
-
-          # --- Terzo giro: colonne esatte delle tabelle coinvolte nella
-          # auto-registrazione (officina/cliente/staff), per scrivere le
-          # policy anon corrette senza indovinare. ---
-          echo "== Colonne clienti/veicoli/utenti/officine/abbonamenti =="
-          verifica "SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('clienti','veicoli','utenti','officine','abbonamenti') ORDER BY table_name, ordinal_position;"
-
-          # --- Diagnostica log Auth (email di conferma), sola lettura:
-          # nessun dato sensibile nella risposta (solo eventi di log),
-          # a differenza del precedente tentativo su /config/auth. ---
-          echo "== Log Auth recenti (ultime 24h) =="
-          curl -sS -G "https://api.supabase.com/v1/projects/${PROJECT_REF}/analytics/endpoints/logs" \
+          # Dati finti in una transazione annullata: nessun dato reale toccato.
+          payload=$(jq -n --rawfile sql supabase/tests/rls_isolamento.sql '{query: $sql}')
+          risposta=$(curl -sS -w '\n%{http_code}' \
+            -X POST "https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query" \
             -H "Authorization: Bearer ${TOKEN}" \
-            --data-urlencode "sql=select timestamp, event_message from auth_logs order by timestamp desc limit 50" \
-            --data-urlencode "iso_timestamp_start=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
-            --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo
+            -H "Content-Type: application/json" \
+            --data "$payload")
+          corpo=$(echo "$risposta" | sed '$d')
+          stato=$(echo "$risposta" | tail -1)
+          echo "$corpo"
+          if [ "$stato" -lt 200 ] || [ "$stato" -ge 300 ]; then
+            echo "::error::Test di sicurezza falliti (HTTP $stato): vedi sopra."
+            exit 1
+          fi
