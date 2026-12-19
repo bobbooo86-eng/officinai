@@ -112,6 +112,44 @@ insert into r select 'ricambi copiati nella scheda', '1', count(*)::text from ri
 insert into r select 'appuntamento passato in lavorazione', 'in_lavorazione', stato from appuntamenti where id = 'aaaaaaaa-0000-0000-0000-0000000000a1';
 reset role;
 
+-- Promozione "Porta 3 officine"
+insert into abbonamenti(officina_id, piano, stato, data_inizio, data_fine)
+  values ('aaaaaaaa-0000-0000-0000-00000000000a', 'lancio', 'trial', now(), now() + interval '2 months');
+create temp table codice_a as select codice_invito as c from officine where id = 'aaaaaaaa-0000-0000-0000-00000000000a';
+grant select on codice_a to anon;
+insert into r select 'officina A ha un codice invito', 'true', (c is not null and c like 'TEST-%')::text from codice_a;
+-- Registrazione con il codice di A, tentando di falsificare invitata_da e il premio
+set local role anon;
+insert into officine(id, nome, piano, codice_invito_usato, invitata_da, prezzo_bloccato_vita_il)
+  select 'cccccccc-0000-0000-0000-0000000000c1', 'TEST Invitata 1', 'trial', lower(c), 'bbbbbbbb-0000-0000-0000-00000000000b', now() from codice_a;
+insert into officine(id, nome, piano, invitata_da)
+  values ('cccccccc-0000-0000-0000-0000000000c9', 'TEST Furbetta', 'trial', 'aaaaaaaa-0000-0000-0000-00000000000a');
+reset role;
+insert into r select 'invitata collegata ad A dal codice', 'aaaaaaaa-0000-0000-0000-00000000000a', coalesce(invitata_da::text, 'NULL') from officine where id = 'cccccccc-0000-0000-0000-0000000000c1';
+insert into r select 'invitata_da scritto a mano ignorato', 'NULL', coalesce(invitata_da::text, 'NULL') from officine where id = 'cccccccc-0000-0000-0000-0000000000c9';
+insert into r select 'premio non falsificabile alla registrazione', 'NULL', coalesce(prezzo_bloccato_vita_il::text, 'NULL') from officine where id = 'cccccccc-0000-0000-0000-0000000000c1';
+-- Altre due invitate (come farebbe la registrazione)
+insert into officine(id, nome, piano, codice_invito_usato)
+  select 'cccccccc-0000-0000-0000-0000000000c2', 'TEST Invitata 2', 'trial', c from codice_a
+  union all select 'cccccccc-0000-0000-0000-0000000000c3', 'TEST Invitata 3', 'trial', c from codice_a;
+-- Due paganti: premio non ancora
+insert into pagamenti(officina_id, importo, stato, descrizione) values
+  ('cccccccc-0000-0000-0000-0000000000c1', 29, 'completato', 'test'),
+  ('cccccccc-0000-0000-0000-0000000000c2', 39, 'completato', 'test');
+insert into r select 'con 2 paganti niente premio', 'NULL', coalesce(prezzo_bloccato_vita_il::text, 'NULL') from officine where id = 'aaaaaaaa-0000-0000-0000-00000000000a';
+-- La terza attiva l'abbonamento: premio
+insert into abbonamenti(officina_id, piano, stato, data_inizio, data_fine)
+  values ('cccccccc-0000-0000-0000-0000000000c3', 'base', 'attivo', now(), now() + interval '1 month');
+insert into r select 'con 3 paganti prezzo bloccato a vita', 'true', (prezzo_bloccato_vita_il is not null)::text from officine where id = 'aaaaaaaa-0000-0000-0000-00000000000a';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"email":"tit.a@test.invalid","role":"authenticated"}', true);
+insert into r select 'riepilogo inviti per A', '3', (mio_programma_inviti()->>'validi') from (select 1) x;
+do $$ begin
+  update officine set prezzo_bloccato_vita_il = null where id = 'aaaaaaaa-0000-0000-0000-00000000000a';
+  insert into r values ('titolare modifica il premio', 'BLOCCATO', 'PASSATO');
+exception when others then insert into r values ('titolare modifica il premio', 'BLOCCATO', 'BLOCCATO'); end $$;
+reset role;
+
 -- Esito
 do $$
 declare sbagliati text;
