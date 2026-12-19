@@ -77,11 +77,8 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    if (!STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
-      return jsonResponse(
-        { error: 'Configurazione Stripe webhook mancante.' },
-        500,
-      );
+    if (!STRIPE_SECRET_KEY) {
+      return jsonResponse({ error: 'Configurazione Stripe mancante (STRIPE_SECRET_KEY).' }, 500);
     }
 
     const stripe = new Stripe(STRIPE_SECRET_KEY, {
@@ -91,28 +88,50 @@ Deno.serve(async (req: Request) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Verify webhook signature
     const body = await req.text();
     const signature = req.headers.get('stripe-signature');
 
-    if (!signature) {
-      return jsonResponse({ error: 'Firma webhook mancante.' }, 400);
+    // 1) Verifica della firma, se la chiave del webhook e' configurata.
+    // 2) Altrimenti (chiave assente o non aggiornata) si richiede l'evento
+    //    direttamente a Stripe con la chiave segreta: un evento inventato
+    //    non esiste sul conto e viene scartato, quindi resta sicuro.
+    let event: Stripe.Event | null = null;
+    if (STRIPE_WEBHOOK_SECRET && signature) {
+      try {
+        // In Deno la verifica deve essere asincrona (Web Crypto).
+        event = await stripe.webhooks.constructEventAsync(
+          body,
+          signature,
+          STRIPE_WEBHOOK_SECRET,
+          undefined,
+          Stripe.createSubtleCryptoProvider(),
+        );
+      } catch (err) {
+        console.warn('[stripe-webhook] Firma non verificata, controllo l\'evento su Stripe:', err instanceof Error ? err.message : err);
+      }
     }
-
-    let event: Stripe.Event;
-    try {
-      // In Deno la verifica deve essere asincrona (Web Crypto): la versione
-      // sincrona constructEvent fallisce sempre e rifiuta ogni evento.
-      event = await stripe.webhooks.constructEventAsync(
-        body,
-        signature,
-        STRIPE_WEBHOOK_SECRET,
-        undefined,
-        Stripe.createSubtleCryptoProvider(),
-      );
-    } catch (err) {
-      console.error('[stripe-webhook] Firma non valida:', err);
-      return jsonResponse({ error: 'Firma webhook non valida.' }, 400);
+    if (!event) {
+      let eventId = '';
+      try {
+        const parsed = JSON.parse(body);
+        eventId = typeof parsed?.id === 'string' ? parsed.id : '';
+      } catch {
+        // corpo non JSON
+      }
+      if (!/^evt_[A-Za-z0-9]+$/.test(eventId)) {
+        return jsonResponse({ error: 'Evento non valido.' }, 400);
+      }
+      try {
+        event = await stripe.events.retrieve(eventId);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const chiave = /api key|authenticat/i.test(msg);
+        console.error('[stripe-webhook] Evento non recuperabile:', msg);
+        return jsonResponse(
+          { error: chiave ? 'Chiave Stripe non valida.' : 'Evento non trovato su Stripe.' },
+          chiave ? 500 : 400,
+        );
+      }
     }
 
     console.log(`[stripe-webhook] Evento ricevuto: ${event.type}`);
