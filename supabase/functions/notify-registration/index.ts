@@ -7,10 +7,8 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const SMTP_HOST = 'smtps.aruba.it';
-const SMTP_PORT = 465;
-const SMTP_USER = Deno.env.get('SMTP_USER') ?? 'info@myofficinai.it';
-const SMTP_PASS = Deno.env.get('SMTP_PASS') ?? '';
+import { inviaEmail } from '../_shared/posta.ts';
+
 const NOTIFY_TO = 'info@myofficinai.it';
 
 Deno.serve(async (req: Request) => {
@@ -43,9 +41,6 @@ Deno.serve(async (req: Request) => {
       ? `Nuova registrazione officina su OfficinAI:\n\nOfficina: ${officina}\nTitolare: ${nome}\nEmail: ${email}\nTelefono: ${telefono}\nCitta: ${citta || 'N/D'}\n\nData: ${new Date().toLocaleString('it-IT')}`
       : `Nuovo cliente registrato su OfficinAI:\n\nNome: ${nome}\nEmail: ${email}\nTelefono: ${telefono}\n\nData: ${new Date().toLocaleString('it-IT')}`;
 
-    // Use Supabase's built-in SMTP (already configured with Aruba)
-    // We'll use a simple fetch to a mail API or log for now
-    // Since we have SMTP configured in Supabase Auth, we use the REST API
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
@@ -68,6 +63,11 @@ Deno.serve(async (req: Request) => {
     }
 
     console.log(`[notify-registration] ${subject}\n${body}`);
+
+    // Email a info@myofficinai.it (se la casella Aruba e' configurata).
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const invio = await inviaEmail(NOTIFY_TO, subject, `<pre style="font-family:sans-serif">${esc(body)}</pre>`, body);
+    if (!invio.success) console.warn('[notify-registration] Email non inviata:', invio.error);
 
     return new Response(
       JSON.stringify({ success: true, message: 'Notification sent' }),

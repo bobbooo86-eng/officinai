@@ -5,9 +5,8 @@
 // dopo la registrazione, ma solo all'indirizzo appena registrato.
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+import { inviaEmail } from '../_shared/posta.ts';
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
-const FROM_EMAIL = Deno.env.get('FROM_EMAIL') ?? 'OfficinAI <noreply@officinai.it>';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -399,71 +398,6 @@ async function appenaRegistrato(email: string): Promise<boolean> {
   return false;
 }
 
-// ── Send via Resend API ───────────────────────────────────────────────
-async function sendViaResend(
-  to: string,
-  subject: string,
-  html: string
-): Promise<{ success: boolean; error?: string }> {
-  if (!RESEND_API_KEY) {
-    return { success: false, error: 'RESEND_API_KEY non configurata' };
-  }
-
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify({
-      from: FROM_EMAIL,
-      to: [to],
-      subject,
-      html,
-    }),
-  });
-
-  if (!res.ok) {
-    const errorBody = await res.text();
-    return { success: false, error: `Resend API error: ${res.status} - ${errorBody}` };
-  }
-
-  return { success: true };
-}
-
-// ── Send via Supabase built-in (fallback) ─────────────────────────────
-async function sendViaSupabase(
-  to: string,
-  subject: string,
-  html: string
-): Promise<{ success: boolean; error?: string }> {
-  // Uses the SMTP configured in Supabase dashboard (Auth > SMTP Settings)
-  const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
-  const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    return { success: false, error: 'Supabase service role key non configurata' };
-  }
-
-  // Use the admin auth API to send a custom email
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/send_email`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-    },
-    body: JSON.stringify({ recipient: to, subject, html_body: html }),
-  });
-
-  if (!res.ok) {
-    const errorBody = await res.text();
-    return { success: false, error: `Supabase email error: ${res.status} - ${errorBody}` };
-  }
-
-  return { success: true };
-}
-
 // ── Main handler ──────────────────────────────────────────────────────
 serve(async (req: Request): Promise<Response> => {
   // Handle CORS preflight
@@ -509,13 +443,7 @@ serve(async (req: Request): Promise<Response> => {
     // Build the email from template
     const { subject, html } = buildTemplate(template as TemplateName, data || {});
 
-    // Try Resend first, fall back to Supabase built-in
-    let result = await sendViaResend(to, subject, html);
-
-    if (!result.success && result.error?.includes('RESEND_API_KEY non configurata')) {
-      console.log('Resend non configurato, fallback su Supabase built-in email...');
-      result = await sendViaSupabase(to, subject, html);
-    }
+    const result = await inviaEmail(to, subject, html);
 
     if (!result.success) {
       console.error('Errore invio email:', result.error);
