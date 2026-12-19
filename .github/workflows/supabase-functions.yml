@@ -26,9 +26,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: supabase/setup-cli@v1
+      - uses: actions/setup-node@v4
         with:
-          version: latest
+          node-version: 20
+
+      # CLI da npm: l'azione setup-cli interroga l'API di GitHub e a volte
+      # fallisce per limite di richieste.
+      - name: Installa la CLI Supabase
+        run: npm install -g supabase@latest && supabase --version
 
       - name: Pubblica le funzioni
         env:
