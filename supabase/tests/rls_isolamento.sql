@@ -121,7 +121,7 @@ insert into r select 'officina A ha un codice invito', 'true', (c is not null an
 -- Registrazione con il codice di A, tentando di falsificare invitata_da e il premio
 set local role anon;
 insert into officine(id, nome, piano, codice_invito_usato, invitata_da, prezzo_bloccato_vita_il)
-  select 'cccccccc-0000-0000-0000-0000000000c1', 'TEST Invitata 1', 'trial', lower(c), 'bbbbbbbb-0000-0000-0000-00000000000b', now() from codice_a;
+  select 'cccccccc-0000-0000-0000-0000000000c1'::uuid, 'TEST Invitata 1', 'trial', lower(c), 'bbbbbbbb-0000-0000-0000-00000000000b'::uuid, now() from codice_a;
 insert into officine(id, nome, piano, invitata_da)
   values ('cccccccc-0000-0000-0000-0000000000c9', 'TEST Furbetta', 'trial', 'aaaaaaaa-0000-0000-0000-00000000000a');
 reset role;
@@ -130,8 +130,8 @@ insert into r select 'invitata_da scritto a mano ignorato', 'NULL', coalesce(inv
 insert into r select 'premio non falsificabile alla registrazione', 'NULL', coalesce(prezzo_bloccato_vita_il::text, 'NULL') from officine where id = 'cccccccc-0000-0000-0000-0000000000c1';
 -- Altre due invitate (come farebbe la registrazione)
 insert into officine(id, nome, piano, codice_invito_usato)
-  select 'cccccccc-0000-0000-0000-0000000000c2', 'TEST Invitata 2', 'trial', c from codice_a
-  union all select 'cccccccc-0000-0000-0000-0000000000c3', 'TEST Invitata 3', 'trial', c from codice_a;
+  select 'cccccccc-0000-0000-0000-0000000000c2'::uuid, 'TEST Invitata 2', 'trial', c from codice_a
+  union all select 'cccccccc-0000-0000-0000-0000000000c3'::uuid, 'TEST Invitata 3', 'trial', c from codice_a;
 -- Due paganti: premio non ancora
 insert into pagamenti(officina_id, importo, stato, descrizione) values
   ('cccccccc-0000-0000-0000-0000000000c1', 29, 'completato', 'test'),

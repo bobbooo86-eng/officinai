@@ -8,6 +8,7 @@ import { LandingPage } from '@/features/landing/LandingPage';
 import { AbbonamentoGate } from '@/features/billing/AbbonamentoGate';
 import { Loader } from '@/components/ui';
 import { AvvisoErroreSalvataggio } from '@/components/AvvisoErroreSalvataggio';
+import { codiceInvitoDaUrl } from '@/lib/invito';
 
 // Caricate solo quando servono: la homepage e il login si aprono subito
 // senza scaricare tutto il gestionale.
@@ -22,7 +23,8 @@ type Page = 'landing' | 'login' | 'register' | 'register-cliente' | 'join-offici
 
 export default function App() {
   const { loading, userType, officina, initialize } = useAuthStore();
-  const [page, setPage] = useState<Page>('landing');
+  // Link di invito (?invito=CODICE): si apre direttamente la registrazione.
+  const [page, setPage] = useState<Page>(() => (codiceInvitoDaUrl() ? 'register' : 'landing'));
   const [onboardingComplete, setOnboardingComplete] = useState(false);
 
   useEffect(() => {

@@ -11,6 +11,7 @@ import { incassoMovimento, spesaMovimento, spesaRicambi } from '@/features/cassa
 import type { Appuntamento, Magazzino, Movimento, PromemoriaPersonale } from '@/types/database';
 
 import { controlla } from '@/lib/erroriSalvataggio';
+import { InvitaOfficine } from '@/features/billing/InvitaOfficine';
 interface DashboardProps {
   onSelectAppuntamento: (a: Appuntamento) => void;
   onNavigateToAgenda?: (filtro?: string) => void;
@@ -257,6 +258,7 @@ export function Dashboard({ onSelectAppuntamento, onNavigateToAgenda, onNavigate
 
   return (
     <div className="p-4 space-y-5">
+      <InvitaOfficine compatto />
       {isNuovoUtente && (
         <Card className="!p-6 bg-gradient-to-r from-blue-600 to-indigo-700 border-0 text-white animate-fade-in">
           <div className="text-center">

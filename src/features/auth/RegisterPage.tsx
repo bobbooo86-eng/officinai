@@ -5,6 +5,7 @@ import { getProvinceList, getComuniByProvincia } from '@/lib/provinceItaliane';
 import { useHistoryState } from '@/lib/useHistoryState';
 import { LegalModal } from '@/features/legal/LegalModal';
 import { sendWelcomeEmail } from '@/lib/email';
+import { codiceInvitoSalvato, dimenticaCodiceInvito } from '@/lib/invito';
 
 interface RegisterPageProps {
   onGoLogin: () => void;
@@ -56,6 +57,9 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
   // Step 3: Officina
   const [nomeOfficina, setNomeOfficina] = useState('');
   const [pIva, setPIva] = useState('');
+  // Codice invito della promozione "Porta 3 officine" (dal link o a mano)
+  const [codiceInvito, setCodiceInvito] = useState(codiceInvitoSalvato);
+  const [codiceValido, setCodiceValido] = useState<boolean | null>(null);
   const [tipoOfficina, setTipoOfficina] = useState('');
   const [indirizzo, setIndirizzo] = useState('');
   const [citta, setCitta] = useState('');
@@ -65,6 +69,16 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
   // Step 4: Conferma
   const [accettaTermini, setAccettaTermini] = useState(false);
   const [legalSection, setLegalSection] = useState<'termini' | 'privacy' | null>(null);
+
+  useEffect(() => {
+    const codice = codiceInvito.trim();
+    if (codice.length < 4) { setCodiceValido(null); return; }
+    const timer = setTimeout(async () => {
+      const { data } = await supabase.rpc('officina_da_codice_invito', { p_codice: codice });
+      setCodiceValido(!!data);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [codiceInvito]);
 
   const validateStep1 = () => {
     if (!email.includes('@')) return 'Inserisci un\'email valida';
@@ -148,6 +162,7 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
           tel: telefono,
           email: email,
           p_iva: pIva,
+          codice_invito_usato: codiceInvito.trim() || null,
           piano: 'trial',
         });
 
@@ -200,6 +215,7 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
       // Email di benvenuto al titolare
       sendWelcomeEmail(email, nome, nomeOfficina).catch(() => {});
 
+      dimenticaCodiceInvito();
       setSuccess(true);
 
       if (authData.session) {
@@ -379,6 +395,16 @@ export function RegisterPage({ onGoLogin }: RegisterPageProps) {
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                 />
                 {pIva && <p className="text-xs text-gray-400 mt-1">{pIva.length}/11 cifre</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Codice invito <span className="text-gray-400 font-normal">(se un'altra officina ti ha invitato)</span></label>
+                <input
+                  type="text" value={codiceInvito} onChange={e => setCodiceInvito(e.target.value.toUpperCase().slice(0, 20))}
+                  placeholder="Es. GARA-7K2P"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-mono"
+                />
+                {codiceValido === true && <p className="text-xs text-emerald-600 mt-1">✓ Codice valido</p>}
+                {codiceValido === false && <p className="text-xs text-amber-600 mt-1">Codice non trovato: controllalo, oppure lascia vuoto.</p>}
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Tipo officina *</label>

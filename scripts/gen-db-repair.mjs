@@ -43,8 +43,8 @@ const SOURCES = [
   'supabase/migrations/047_utenti_rls_corretta.sql',
   'supabase/migrations/048_piani_lancio.sql',
   'supabase/migrations/049_sicurezza_multi_tenant.sql',
-  'supabase/migrations/051_promo_porta_tre_officine.sql',
   'supabase/migrations/050_converti_preventivo_in_lavoro.sql',
+  'supabase/migrations/051_promo_porta_tre_officine.sql',
 ];
 const TARGET = 'src/lib/dbRepairSql.ts';
 

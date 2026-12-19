@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button, Card, Badge } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
+import { InvitaOfficine } from './InvitaOfficine';
 import {
   STRIPE_PRICES,
   PREZZI_MENSILI,
@@ -333,6 +334,8 @@ export function SubscriptionPage() {
         <h2 className="text-lg font-bold text-gray-900">Abbonamento</h2>
         <p className="text-sm text-gray-500 mt-0.5">Gestisci il tuo piano e la fatturazione</p>
       </div>
+
+      <InvitaOfficine />
 
       {esitoPagamento === 'ok' && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
