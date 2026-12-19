@@ -1,6 +1,7 @@
 // supabase/functions/send-whatsapp/index.ts
 // Deno Edge Function for sending WhatsApp messages via Twilio API
 // Deploy: supabase functions deploy send-whatsapp --no-verify-jwt
+// Solo staff attivo (o funzioni server): niente invii anonimi a numeri a caso.
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 
@@ -13,6 +14,35 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+
+// ── Chi chiama ────────────────────────────────────────────────────────
+// Ammessi: le funzioni server (chiave service role, es. promemoria-cron)
+// e lo staff ATTIVO di un'officina. Restituisce le officine del chiamante
+// (null = chiamata dal server, senza limiti).
+type Chiamante = { server: true } | { server: false; email: string; officine: string[] } | null;
+
+async function chiamante(req: Request): Promise<Chiamante> {
+  const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+  const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token || !SUPABASE_URL || !SERVICE_KEY) return null;
+  if (token === SERVICE_KEY) return { server: true };
+
+  const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` },
+  });
+  if (!u.ok) return null;
+  const email = (await u.json())?.email as string | undefined;
+  if (!email) return null;
+
+  const r = await fetch(
+    `${SUPABASE_URL}/rest/v1/utenti?select=officina_id&attivo=eq.true&email=eq.${encodeURIComponent(email)}`,
+    { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
+  );
+  const righe = r.ok ? ((await r.json()) as { officina_id: string }[]) : [];
+  if (!righe.length) return null;
+  return { server: false, email, officine: righe.map((x) => x.officina_id) };
+}
 
 async function sendViaTwilio(to: string, body: string): Promise<{ success: boolean; error?: string; sid?: string }> {
   if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_WHATSAPP_FROM) {
@@ -65,7 +95,20 @@ serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    const { to, message, officina_id, cliente_id, tipo } = await req.json();
+    const chi = await chiamante(req);
+    if (!chi) {
+      return new Response(
+        JSON.stringify({ error: 'Accesso richiesto. Effettua di nuovo il login.' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const body = await req.json();
+    const { to, message, cliente_id, tipo } = body;
+    // L'officina è sempre una di quelle di chi chiama, mai una qualsiasi.
+    const officina_id = chi.server
+      ? body.officina_id
+      : (chi.officine.includes(body.officina_id) ? body.officina_id : chi.officine[0]);
 
     if (!to || !message) {
       return new Response(

@@ -19,7 +19,21 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { tipo, nome, email, telefono, officina, citta } = await req.json();
+    // Chiamata pubblica (alla registrazione non c'è ancora un login):
+    // si accettano solo testi brevi, per non riempire il registro.
+    const raw = await req.json();
+    const corto = (v: unknown, n = 120) => (typeof v === 'string' ? v.slice(0, n) : '');
+    const tipo = raw.tipo === 'officina' ? 'officina' : raw.tipo === 'staff-join' ? 'staff-join' : 'cliente';
+    const nome = corto(raw.nome);
+    const email = corto(raw.email);
+    const telefono = corto(raw.telefono, 30);
+    const officina = corto(raw.officina);
+    const citta = corto(raw.citta, 60);
+    if (!email.includes('@')) {
+      return new Response(JSON.stringify({ error: 'Email non valida' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     const subject = tipo === 'officina'
       ? `Nuova officina registrata: ${officina || nome}`

@@ -5,7 +5,7 @@
 // Cron: imposta in Supabase Dashboard > Database > Extensions > pg_cron
 //   SELECT cron.schedule('promemoria-giornaliero', '0 18 * * *',
 //     $$SELECT net.http_post(url:='https://YOUR_PROJECT.supabase.co/functions/v1/promemoria-cron',
-//       headers:='{"Authorization": "Bearer YOUR_ANON_KEY"}'::jsonb)$$);
+//       headers:='{"Authorization": "Bearer SERVICE_ROLE_KEY"}'::jsonb)$$);
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 
@@ -43,6 +43,15 @@ async function invokeFunction(name: string, body: Record<string, any>) {
 serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+
+  // Solo il server (cron con chiave service role): da fuori non si possono
+  // far partire invii di massa ai clienti.
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!SUPABASE_SERVICE_ROLE_KEY || token !== SUPABASE_SERVICE_ROLE_KEY) {
+    return new Response(JSON.stringify({ error: 'Non autorizzato' }), {
+      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 
   try {

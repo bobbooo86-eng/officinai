@@ -58,6 +58,9 @@ Deno.serve(async (req: Request) => {
     const { data: righeUtente } = await supabase
       .from('utenti')
       .select('officina_id')
+      // Solo il titolare attivo gestisce pagamenti e abbonamento.
+      .eq('attivo', true)
+      .eq('ruolo', 'titolare')
       .eq('email', email);
     const officine = (righeUtente ?? []).map((r: { officina_id: string }) => r.officina_id);
     const { data: abbo } = officine.length

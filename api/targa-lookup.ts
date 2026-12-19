@@ -2,7 +2,30 @@
 // Proxy per evitare problemi CORS con le API esterne
 // Supporta: Evita-Multe.it, OpenAPI.com, RapidAPI (RCA), fallback none
 
+// Le chiavi delle API sono a pagamento: si risponde solo a chi ha una
+// sessione Supabase valida (utente collegato all'app).
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://sncwrzrzlorzfnfnaxin.supabase.co';
+const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY
+  || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNuY3dyenJ6bG9yemZuZm5heGluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3NDI4NzIsImV4cCI6MjA5MDMxODg3Mn0.2nwZ-211OFkMCmq6HfPH1zl873nqS4knsATtqBpX9KU';
+
+async function utenteCollegato(req: any): Promise<boolean> {
+  const auth = (req.headers?.authorization || '').toString();
+  if (!/^Bearer\s+\S+/i.test(auth)) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth },
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 export default async function handler(req: any, res: any) {
+  if (!(await utenteCollegato(req))) {
+    return res.status(401).json({ error: 'Accesso richiesto' });
+  }
+
   const targa = (req.query.targa || '').toString().toUpperCase().replace(/\s/g, '');
 
   if (!targa || targa.length < 5) {

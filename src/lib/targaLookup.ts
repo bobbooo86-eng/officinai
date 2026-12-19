@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 /**
  * Servizio di ricerca veicolo per targa.
  *
@@ -733,7 +734,12 @@ export function generaDatiVeicolo(targa: string): DatiVeicolo {
  */
 export async function lookupTargaEsterna(targa: string): Promise<DatiVeicolo | null> {
   try {
-    const resp = await fetch(`/api/targa-lookup?targa=${encodeURIComponent(targa)}`);
+    // L'API usa chiavi a pagamento: risponde solo a utenti collegati.
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return null;
+    const resp = await fetch(`/api/targa-lookup?targa=${encodeURIComponent(targa)}`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
     if (!resp.ok) return null;
 
     const json = await resp.json();

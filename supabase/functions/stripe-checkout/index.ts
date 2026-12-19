@@ -81,6 +81,9 @@ Deno.serve(async (req: Request) => {
     const { data: righeUtente } = await supabase
       .from('utenti')
       .select('officina_id')
+      // Solo il titolare attivo gestisce pagamenti e abbonamento.
+      .eq('attivo', true)
+      .eq('ruolo', 'titolare')
       .eq('email', user.email);
     const officineUtente = (righeUtente ?? []).map((r: { officina_id: string }) => r.officina_id);
     const officinaId: string | undefined = body.officinaId && officineUtente.includes(body.officinaId)
@@ -89,7 +92,7 @@ Deno.serve(async (req: Request) => {
       ? officineUtente[0]
       : undefined;
     if (!officinaId) {
-      return jsonResponse({ error: 'Officina non trovata per questo utente.' }, 403);
+      return jsonResponse({ error: 'Solo il titolare dell\'officina può gestire l\'abbonamento.' }, 403);
     }
 
     const { data: abbo } = await supabase

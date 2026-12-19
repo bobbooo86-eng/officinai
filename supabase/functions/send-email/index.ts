@@ -1,6 +1,8 @@
 // supabase/functions/send-email/index.ts
 // Deno Edge Function for sending templated emails via Resend API
 // Deploy: supabase functions deploy send-email --no-verify-jwt
+// Solo staff attivo o funzioni server; l'email di benvenuto anche subito
+// dopo la registrazione, ma solo all'indirizzo appena registrato.
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 
@@ -353,6 +355,50 @@ function buildTemplate(template: TemplateName, data: Record<string, any>): Templ
   }
 }
 
+// ── Chi chiama ────────────────────────────────────────────────────────
+// Ammessi: le funzioni server (chiave service role, es. promemoria-cron)
+// e lo staff ATTIVO di un'officina. Restituisce le officine del chiamante
+// (null = chiamata dal server, senza limiti).
+type Chiamante = { server: true } | { server: false; email: string; officine: string[] } | null;
+
+async function chiamante(req: Request): Promise<Chiamante> {
+  const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+  const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token || !SUPABASE_URL || !SERVICE_KEY) return null;
+  if (token === SERVICE_KEY) return { server: true };
+
+  const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` },
+  });
+  if (!u.ok) return null;
+  const email = (await u.json())?.email as string | undefined;
+  if (!email) return null;
+
+  const r = await fetch(
+    `${SUPABASE_URL}/rest/v1/utenti?select=officina_id&attivo=eq.true&email=eq.${encodeURIComponent(email)}`,
+    { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
+  );
+  const righe = r.ok ? ((await r.json()) as { officina_id: string }[]) : [];
+  if (!righe.length) return null;
+  return { server: false, email, officine: righe.map((x) => x.officina_id) };
+}
+
+// Benvenuto: ammesso senza login solo verso un account creato da poco.
+async function appenaRegistrato(email: string): Promise<boolean> {
+  const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+  const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const da = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  for (const tabella of ['utenti', 'clienti']) {
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/${tabella}?select=id&limit=1&email=eq.${encodeURIComponent(email)}&created_at=gte.${da}`,
+      { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
+    );
+    if (r.ok && ((await r.json()) as unknown[]).length) return true;
+  }
+  return false;
+}
+
 // ── Send via Resend API ───────────────────────────────────────────────
 async function sendViaResend(
   to: string,
@@ -447,6 +493,16 @@ serve(async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({ error: 'Campo "template" obbligatorio' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const chi = await chiamante(req);
+    const ammesso = chi !== null
+      || (template === 'benvenuto' && await appenaRegistrato(to.trim()));
+    if (!ammesso) {
+      return new Response(
+        JSON.stringify({ error: 'Accesso richiesto. Effettua di nuovo il login.' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

@@ -1,0 +1,54 @@
+name: Pubblica funzioni Supabase
+
+# Pubblica le Edge Functions del repository su Supabase a ogni modifica in
+# supabase/functions. Usa la CLI con --use-api (impacchettamento sul server
+# di Supabase, senza Docker) e lo stesso secret SUPABASE_ACCESS_TOKEN del
+# workflow delle migrazioni.
+#
+# Tutte le funzioni fanno da sole il controllo di chi chiama (stripe-webhook
+# con la firma Stripe, le altre con il token dell'utente o la chiave del
+# server), per questo vengono pubblicate con --no-verify-jwt come prima.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - '.github/workflows/supabase-functions.yml'
+  workflow_dispatch:
+
+env:
+  PROJECT_REF: sncwrzrzlorzfnfnaxin
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Pubblica le funzioni
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Manca il secret SUPABASE_ACCESS_TOKEN."
+            exit 1
+          fi
+          fallite=0
+          for dir in supabase/functions/*/; do
+            nome=$(basename "$dir")
+            case "$nome" in _*) continue ;; esac
+            echo "::group::$nome"
+            if supabase functions deploy "$nome" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api; then
+              echo "OK $nome"
+            else
+              echo "::error::Pubblicazione fallita: $nome"
+              fallite=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $fallite
