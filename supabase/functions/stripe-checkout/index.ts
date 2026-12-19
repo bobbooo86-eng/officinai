@@ -20,7 +20,8 @@ const corsHeaders = {
 };
 
 const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY') ?? '';
-const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://myofficinai.it';
+// Indirizzo fisso del sito: il vecchio secret SITE_URL di aprile poteva puntare altrove.
+const SITE_URL = 'https://www.myofficinai.it';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
