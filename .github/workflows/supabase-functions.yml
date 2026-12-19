@@ -43,7 +43,7 @@ jobs:
             nome=$(basename "$dir")
             case "$nome" in _*) continue ;; esac
             echo "::group::$nome"
-            if supabase functions deploy "$nome" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api; then
+            if supabase functions deploy "$nome" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api --yes; then
               echo "OK $nome"
             else
               echo "::error::Pubblicazione fallita: $nome"
