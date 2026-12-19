@@ -18,7 +18,9 @@ const emptyItem: Partial<Magazzino> = {
 };
 
 export function InventoryPage({ resetSignal }: { resetSignal?: number } = {}) {
-  const { officina } = useAuthStore();
+  const { officina, utente } = useAuthStore();
+  // Prezzi d'acquisto e valore del magazzino: non per l'operaio.
+  const vedeCosti = utente?.ruolo !== 'operaio';
   const [items, setItems] = useState<Magazzino[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -147,7 +149,7 @@ export function InventoryPage({ resetSignal }: { resetSignal?: number } = {}) {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className={`grid gap-2 ${vedeCosti ? 'grid-cols-3' : 'grid-cols-2'}`}>
         <Card className="!p-2 text-center">
           <div className="text-lg font-bold text-gray-900">{items.length}</div>
           <div className="text-[10px] text-gray-500">Articoli</div>
@@ -158,10 +160,12 @@ export function InventoryPage({ resetSignal }: { resetSignal?: number } = {}) {
           </div>
           <div className="text-[10px] text-gray-500">Sotto scorta</div>
         </Card>
-        <Card className="!p-2 text-center">
-          <div className="text-lg font-bold text-blue-700">{fmtEuro(totalValue)}</div>
-          <div className="text-[10px] text-gray-500">Valore stock</div>
-        </Card>
+        {vedeCosti && (
+          <Card className="!p-2 text-center">
+            <div className="text-lg font-bold text-blue-700">{fmtEuro(totalValue)}</div>
+            <div className="text-[10px] text-gray-500">Valore stock</div>
+          </Card>
+        )}
       </div>
 
       {/* Search + category filter */}
@@ -235,14 +239,14 @@ export function InventoryPage({ resetSignal }: { resetSignal?: number } = {}) {
                 onChange={(e) => setEditItem({ ...editItem, quantita_minima: parseInt(e.target.value) || 0 })}
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Input
+            <div className={`grid gap-2 ${vedeCosti ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {vedeCosti && <Input
                 label="Prezzo acquisto"
                 type="number"
                 step="0.01"
                 value={editItem.prezzo_acq?.toString() || '0'}
                 onChange={(e) => setEditItem({ ...editItem, prezzo_acq: parseFloat(e.target.value) || 0 })}
-              />
+              />}
               <Input
                 label="Prezzo vendita"
                 type="number"
@@ -299,8 +303,8 @@ export function InventoryPage({ resetSignal }: { resetSignal?: number } = {}) {
                       {item.categoria}
                     </div>
                     <div className="text-xs text-gray-400 mt-0.5">
-                      Acq: {fmtEuro(item.prezzo_acq)} • Vend: {fmtEuro(item.prezzo_vend)}
-                      {item.quantita > 0 && (
+                      {vedeCosti && <>Acq: {fmtEuro(item.prezzo_acq)} • </>}Vend: {fmtEuro(item.prezzo_vend)}
+                      {vedeCosti && item.quantita > 0 && (
                         <span className="text-gray-300"> • Stock: {fmtEuro((item.quantita || 0) * (item.prezzo_acq || 0))}</span>
                       )}
                     </div>

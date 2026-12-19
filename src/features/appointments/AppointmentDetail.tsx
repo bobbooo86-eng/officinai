@@ -948,6 +948,8 @@ function ModalRicambioAcquistato({ onSalva, onAnnulla }: {
 // ==================== TAB STATO ====================
 function TabStato({ app }: { app: Appuntamento }) {
   const { officina, utente } = useAuthStore();
+  // Costi d'acquisto dei ricambi: non per l'operaio.
+  const vedeCosti = utente?.ruolo !== 'operaio';
   const [updating, setUpdating] = useState(false);
   const [showProposta, setShowProposta] = useState(false);
   const [propostaData, setPropostaData] = useState('');
@@ -1477,7 +1479,7 @@ function TabStato({ app }: { app: Appuntamento }) {
       )}
 
       {/* Promemoria ricambi comprati per questo mezzo prima della consegna finale */}
-      {app.ricambi_acquistati && app.ricambi_acquistati.length > 0 && (
+      {vedeCosti && app.ricambi_acquistati && app.ricambi_acquistati.length > 0 && (
         <div className="p-3 rounded-xl bg-orange-50 border-2 border-orange-200 mb-2">
           <div className="text-sm font-bold text-orange-800">
             🔧 Ricambi acquistati: {fmtEuro(app.ricambi_acquistati.reduce((s, r) => s + Number(r.importo), 0))}
@@ -1539,6 +1541,7 @@ function TabStato({ app }: { app: Appuntamento }) {
           >
             💛 Registra acconto
           </button>
+{vedeCosti && (
           <button
             onClick={() => setShowRicambioModal(true)}
             disabled={updating}
@@ -1546,6 +1549,7 @@ function TabStato({ app }: { app: Appuntamento }) {
           >
             🔧 Ricambi acquistati
           </button>
+          )}
         </div>
       )}
 
